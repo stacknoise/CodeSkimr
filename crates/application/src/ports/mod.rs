@@ -197,7 +197,7 @@ pub use usages::{
     UsageEntry, UsageIndex, UsagePage,
 };
 pub use version::ToolVersion;
-pub use work::{WorkSignals, WorkStore};
+pub use work::{WorkNotable, WorkNotables, WorkSignals, WorkStore};
 pub use work_plans::{PlanDecision, PlanState, WorkPlan, WorkPlans};
 pub use work_remote::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote};
 pub use work_scanner::WorkScanner;

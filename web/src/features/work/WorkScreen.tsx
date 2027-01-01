@@ -20,6 +20,7 @@ import {
   COLUMNS,
   FILTER,
   KIND_TEXT,
+  NO_NOTABLE_RANK,
   NO_REVIEW_RANK,
   REFRESH_MS,
   PHASE_LOOK,
@@ -57,6 +58,7 @@ function valueOf(row: WorkRow, column: string): string | number {
     phase: row.phase,
     updated: row.updated,
     review: row.review === null ? NO_REVIEW_RANK : row.review.total - row.review.checked,
+    notable: row.notable === null ? NO_NOTABLE_RANK : row.notable.high + row.notable.layer_breaks,
   };
   return values[column] ?? "";
 }
@@ -67,22 +69,53 @@ function openPage(work: number): void {
   navigate(WORK_PAGE_ROUTE.path);
 }
 
-/** How far the review of a work is, in words. */
-function reviewText(row: WorkRow): string {
-  if (row.review === null) {
-    return t(I18N_KEYS.WORK_REVIEW_NONE);
+/** The words of a cell that counts something: which texts it takes and the counts, `null` while
+ * nothing was counted; `empty` tells that the counts are all zero. */
+function countText(
+  texts: { none: MessageKey; clear: MessageKey; fill: MessageKey },
+  counts: { values: Record<string, number>; empty: boolean } | null,
+): string {
+  if (counts === null) {
+    return t(texts.none);
   }
-  if (row.review.total === 0) {
-    return t(I18N_KEYS.WORK_REVIEW_NOTHING);
-  }
-  return t(I18N_KEYS.WORK_REVIEW_PROGRESS, {
-    checked: row.review.checked,
-    total: row.review.total,
-  });
+  return counts.empty ? t(texts.clear) : t(texts.fill, counts.values);
 }
 
-/** One row: the branch or folder, its source, its phase, when it changed last and how far its
- * review is. */
+/** How far the review of a work is, in words. */
+function reviewText(row: WorkRow): string {
+  const review = row.review;
+  return countText(
+    {
+      none: I18N_KEYS.WORK_REVIEW_NONE,
+      clear: I18N_KEYS.WORK_REVIEW_NOTHING,
+      fill: I18N_KEYS.WORK_REVIEW_PROGRESS,
+    },
+    review === null
+      ? null
+      : { values: { checked: review.checked, total: review.total }, empty: review.total === 0 },
+  );
+}
+
+/** What stands out in a work, in words. */
+function notableText(row: WorkRow): string {
+  const notable = row.notable;
+  return countText(
+    {
+      none: I18N_KEYS.WORK_NOTABLE_NONE,
+      clear: I18N_KEYS.WORK_NOTABLE_CLEAR,
+      fill: I18N_KEYS.WORK_NOTABLE_COUNTS,
+    },
+    notable === null
+      ? null
+      : {
+          values: { high: notable.high, breaks: notable.layer_breaks },
+          empty: notable.high === 0 && notable.layer_breaks === 0,
+        },
+  );
+}
+
+/** One row: the branch or folder, its source, its phase, when it changed last, how far its
+ * review is and what stands out in it. */
 function WorkLine(props: { row: WorkRow }) {
   const look = () => PHASE_LOOK[props.row.phase];
   return (
@@ -98,6 +131,7 @@ function WorkLine(props: { row: WorkRow }) {
       </td>
       <td>{ago(props.row.updated, Date.now(), currentLanguage())}</td>
       <td>{reviewText(props.row)}</td>
+      <td>{notableText(props.row)}</td>
       <td>
         <Show when={!isEnded(props.row)}>
           <Button

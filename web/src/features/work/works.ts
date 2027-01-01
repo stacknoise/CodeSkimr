@@ -11,6 +11,14 @@ export interface WorkRow {
   ended: number | null;
   /** How far the review is; `null` while there is none. */
   review: ReviewState | null;
+  /** What stands out in the newest state; `null` while nothing was counted. */
+  notable: NotableState | null;
+}
+
+/** What stands out in a work (`NotableState` in crates/screens/src/work.rs). */
+export interface NotableState {
+  high: number;
+  layer_breaks: number;
 }
 
 /** How far the review of a work is (`ReviewState` in crates/screens/src/work.rs). */

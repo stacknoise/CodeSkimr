@@ -10,8 +10,8 @@ use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::WorkStore as _;
 use codeskimr_application::ports::{
-    FetchLimits, FetchTarget, ListLimits, ProjectGroups, RemoteTip, WorkRemote, WorkScanner,
-    WorkSignals,
+    FetchLimits, FetchTarget, ListLimits, ProjectGroups, RemoteTip, WorkNotable, WorkNotables,
+    WorkRemote, WorkScanner, WorkSignals,
 };
 use codeskimr_application::work_gate::PollGate;
 use codeskimr_application::work_source::FetchedTip;
@@ -22,7 +22,7 @@ use codeskimr_domain::{
 };
 use codeskimr_storage::SqliteStore;
 
-use super::{Round, Slot, Slots, TimerPorts, WorkTimer, WorkWorld};
+use super::{Round, Slot, Slots, TimerPorts, WorkTimer, WorkWorld, needs_count};
 use crate::clock::SystemClock;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -86,6 +86,15 @@ impl WorkScanner for NoScans {
     }
 }
 
+/// The count of what stands out, which counts nothing.
+struct NoNotables;
+
+impl WorkNotables for NoNotables {
+    fn refresh(&self, _: ProjectId, _: WorkId, _: &CancelToken) -> Result<(), CodedError> {
+        Ok(())
+    }
+}
+
 struct World {
     projects: Vec<(ProjectId, ProjectSource)>,
     clone: bool,
@@ -141,6 +150,7 @@ fn round_of<'a>(fixture: &'a Fixture, pattern: &'a BranchPattern, gate: &'a Poll
         store: &fixture.store,
         scanner: &NoScans,
         signals: &fixture.store,
+        notables: &NoNotables,
         clock: &SystemClock,
         config: &fixture.config,
         pattern,
@@ -218,6 +228,7 @@ fn with_the_area_off_no_timer_starts() -> TestResult {
         store: store.clone(),
         scanner: Arc::new(NoScans),
         signals: store,
+        notables: Arc::new(NoNotables),
     };
     assert!(WorkTimer::start(world, ports, fixture.config).is_none());
     Ok(())
@@ -233,6 +244,7 @@ fn idle_slot(fixture: &Fixture) -> Slot {
         stopped: false,
         forgotten: std::collections::HashSet::new(),
         fork_tries: std::collections::HashMap::new(),
+        notable_failed: std::collections::HashMap::new(),
     }
 }
 
@@ -389,6 +401,31 @@ fn a_fork_commit_that_cannot_be_scanned_is_given_up_after_a_few_tries() -> TestR
         slot.fork_tries.get(&tip.work),
         Some(&crate::consts::WORK_SCAN_ATTEMPTS),
         "the scans stop at the limit"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_state_needs_its_count_until_one_was_made_or_failed_for_it() -> TestResult {
+    let (old, new) = (CommitHash::new("a1")?, CommitHash::new("b2")?);
+    let counted = |commit: &CommitHash| WorkNotable {
+        commit: commit.clone(),
+        high: 0,
+        layer_breaks: 0,
+    };
+    assert!(needs_count(None, None, &new), "nothing counted yet");
+    assert!(
+        needs_count(Some(&counted(&old)), None, &new),
+        "a newer state"
+    );
+    assert!(!needs_count(Some(&counted(&new)), None, &new), "counted");
+    assert!(
+        !needs_count(None, Some(&new), &new),
+        "failed for this state"
+    );
+    assert!(
+        needs_count(None, Some(&old), &new),
+        "failed for an older one"
     );
     Ok(())
 }

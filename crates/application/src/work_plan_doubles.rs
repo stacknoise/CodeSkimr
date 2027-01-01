@@ -10,10 +10,10 @@ use codeskimr_domain::{
 };
 
 use crate::error::CodedError;
-use crate::ports::ReviewObjections;
 use crate::ports::{
     Clock, PlanDecision, PlanState, ScanEntry, WorkPlan, WorkPlans, WorkSignals, WorkStore,
 };
+use crate::ports::{ReviewObjections, WorkNotable};
 use crate::review::ReviewReaders;
 use crate::work_copy::CopyLimits;
 use crate::work_plan::{PlanLimits, WorkPlanDesk};
@@ -168,6 +168,14 @@ impl WorkSignals for World {
 
     fn is_stopped(&self, _: ProjectId) -> Result<bool, CodedError> {
         Ok(false)
+    }
+
+    fn notable(&self, _: ProjectId, _: WorkId) -> Result<Option<WorkNotable>, CodedError> {
+        Ok(None)
+    }
+
+    fn set_notable(&self, _: ProjectId, _: WorkId, _: &WorkNotable) -> Result<(), CodedError> {
+        Ok(())
     }
 }
 

@@ -60,6 +60,23 @@ impl WorkSignals for Unreadable {
     fn is_stopped(&self, _: ProjectId) -> Result<bool, CodedError> {
         failure()
     }
+
+    fn notable(
+        &self,
+        _: ProjectId,
+        _: codeskimr_domain::WorkId,
+    ) -> Result<Option<codeskimr_application::ports::WorkNotable>, CodedError> {
+        failure()
+    }
+
+    fn set_notable(
+        &self,
+        _: ProjectId,
+        _: codeskimr_domain::WorkId,
+        _: &codeskimr_application::ports::WorkNotable,
+    ) -> Result<(), CodedError> {
+        failure()
+    }
 }
 
 #[test]
@@ -71,4 +88,18 @@ fn a_project_follows_only_after_its_switch_was_set_and_an_unreadable_switch_is_o
     store.set_followed(PROJECT, false).unwrap();
     assert!(!follows(&store, PROJECT));
     assert!(!follows(&Unreadable, PROJECT));
+}
+
+#[test]
+fn what_stands_out_in_a_work_is_kept_with_its_commit() {
+    let store = SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap();
+    let work = codeskimr_domain::WorkId::new(7);
+    assert_eq!(store.notable(PROJECT, work).unwrap(), None, "nothing yet");
+    let counted = codeskimr_application::ports::WorkNotable {
+        commit: codeskimr_domain::CommitHash::new("a1b2c3").unwrap(),
+        high: 4,
+        layer_breaks: 1,
+    };
+    store.set_notable(PROJECT, work, &counted).unwrap();
+    assert_eq!(store.notable(PROJECT, work).unwrap(), Some(counted));
 }

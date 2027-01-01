@@ -6,11 +6,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use codeskimr_application::compare::CompareLimits;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
-use codeskimr_application::ports::CredentialStore;
+use codeskimr_application::ports::{CredentialStore, WorkNotables};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_codes::Coded as _;
 use codeskimr_codes::ErrorCode;
@@ -253,9 +254,25 @@ fn work_timer(
             store: catalog.clone(),
             scanner: Arc::new(BaseWorkScanner::new(scans, &config.work, locations)),
             signals: catalog.clone(),
+            notables: notable_counts(catalog, config, locations),
         },
         config.work.clone(),
     )
+}
+
+/// The count of what stands out in a work, over the comparison of two scans (ADR 0315).
+fn notable_counts(
+    catalog: &Arc<SqliteStore>,
+    config: &Config,
+    locations: &Locations,
+) -> Arc<dyn WorkNotables> {
+    let roots = crate::project_roots::ProjectRoots::new(locations).with_groups(catalog.clone());
+    Arc::new(codeskimr_screens::work_notable::WorkNotablePorts {
+        works: catalog.clone(),
+        signals: catalog.clone(),
+        comparer: Arc::new(crate::scan_compare::comparer(catalog, config, roots)),
+        window: CompareLimits::from(&config.compare).first_window(),
+    })
 }
 
 /// The check of editor keys and the desk of the pairing, over the catalog (ADR 0261).
