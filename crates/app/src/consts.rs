@@ -109,6 +109,9 @@ pub const GIT_URL_PREFIXES: [&str; 5] = ["https://", "http://", "ssh://", "git:/
 pub const GIT_URL_SUFFIX: &str = ".git";
 /// Separates the scheme from the rest of a URL.
 pub const SCHEME_SEPARATOR: &str = "://";
+/// The address of a remote on the local disk; only the end-to-end tests accept it.
+#[cfg(test)]
+pub const LOCAL_REMOTE_PREFIX: &str = "file://";
 /// Marks credentials in the authority part of a URL.
 pub const USERINFO_MARKER: char = '@';
 /// Scheme prefix of `http` and `https` URLs.
