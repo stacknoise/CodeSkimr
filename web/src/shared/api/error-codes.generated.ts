@@ -203,6 +203,12 @@ export type ErrorCode =
   | "WRK-201"
   | "WRK-301"
   | "WRK-302"
+  | "WRK-101"
+  | "WRK-202"
+  | "WRK-203"
+  | "WRK-303"
+  | "WRK-401"
+  | "WRK-505"
   | "XPL-302"
   | "XPL-101"
   | "XPL-504"
@@ -432,6 +438,12 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "WRK-201": { id: "WRK-201", name: "work_not_found", group: "WRK", class: "not_found", severity: "error", retryable: false, description: "No piece of work with this id exists in the project (ADR 0315).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-201" },
   "WRK-301": { id: "WRK-301", name: "work_fetch_over_limit", group: "WRK", class: "conflict", severity: "error", retryable: false, description: "The fetch of the tip of a followed branch ran into a limit (seconds, bytes or number of refs) and was stopped. Nothing of it is kept (ADR 0315).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-301" },
   "WRK-302": { id: "WRK-302", name: "work_branch_not_on_remote", group: "WRK", class: "conflict", severity: "error", retryable: false, description: "The remote has no branch of this name any more, or the name cannot be fetched (ADR 0315).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-302" },
+  "WRK-101": { id: "WRK-101", name: "work_plan_invalid", group: "WRK", class: "invalid_input", severity: "error", retryable: false, description: "The plan of an agent is empty or longer than work.plan_chars, or the branch name it gave is empty or longer than 200 characters. Nothing is stored (ADR 0317).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-101" },
+  "WRK-202": { id: "WRK-202", name: "work_for_branch_not_found", group: "WRK", class: "not_found", severity: "error", retryable: false, description: "The project has no followed work for this branch, or no branch was given and the project does not have exactly one followed work in the phase plan (ADR 0317).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-202" },
+  "WRK-203": { id: "WRK-203", name: "work_plan_not_found", group: "WRK", class: "not_found", severity: "error", retryable: false, description: "The work has no plan yet, so there is nothing to decide on (ADR 0317).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-203" },
+  "WRK-303": { id: "WRK-303", name: "work_plan_changed", group: "WRK", class: "conflict", severity: "error", retryable: false, description: "The plan changed after the person was shown it: the decision was made for another version and is refused. Read the plan again and decide anew (ADR 0317).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-303" },
+  "WRK-401": { id: "WRK-401", name: "work_not_followed", group: "WRK", class: "permission", severity: "error", retryable: false, description: "The project does not follow its branches (ADR 0316), so an agent may not hand in a plan. A person switches following on in the area Work in progress (ADR 0317).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-401" },
+  "WRK-505": { id: "WRK-505", name: "work_plan_writes_over_limit", group: "WRK", class: "limit", severity: "error", retryable: false, description: "An agent handed in more plans for one work in the last hour than work.plan_writes_per_hour allows. Nothing is stored (ADR 0317).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-505" },
   "XPL-302": { id: "XPL-302", name: "agent_explanation_stale", group: "XPL", class: "conflict", severity: "error", retryable: false, description: "The text of an agent was written for another state of the symbol than the one of the newest scan (its content hash differs), so it is not stored. Scan again, read the list again and write for the new state (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-302" },
   "XPL-101": { id: "XPL-101", name: "agent_explanation_text_not_allowed", group: "XPL", class: "invalid_input", severity: "error", retryable: false, description: "The text, the change note or the revision of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-101" },
   "XPL-504": { id: "XPL-504", name: "too_many_agent_explanations", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The project holds the most explanations of agents that it may keep; a new one is not stored (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-504" },

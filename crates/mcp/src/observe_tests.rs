@@ -242,3 +242,20 @@ fn the_answer_of_a_trace_is_never_kept_even_with_the_answer_log_on() {
     assert!(keeps_answer(true, "find_usages"));
     assert!(!keeps_answer(false, "find_usages"));
 }
+
+#[test]
+fn a_plan_and_a_branch_are_logged_as_their_length_at_every_level() {
+    let arguments = args(&json!({ "plan": "touch the ledger", "branch": "feature/example" }));
+    for level in [McpLogLevel::ParamsShort, McpLogLevel::ParamsFull] {
+        let shaped = shape_of_call("submit_plan", level, Some(&arguments));
+        let params: Value = serde_json::from_str(&shaped.params.unwrap()).unwrap();
+        assert_eq!(params["plan"], json!({ "chars": 16 }));
+        assert_eq!(params["branch"], json!({ "chars": 15 }));
+    }
+}
+
+#[test]
+fn the_answer_of_the_feedback_is_never_kept_but_the_receipt_of_a_plan_is() {
+    assert!(!keeps_answer(true, "get_work_feedback"));
+    assert!(keeps_answer(true, "submit_plan"));
+}

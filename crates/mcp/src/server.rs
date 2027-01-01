@@ -19,7 +19,8 @@ use codeskimr_codes::i18n::{
     MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_REVIEW, MCP_TOOL_GET_SYMBOL,
     MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF, MCP_TOOL_LIST_ANNOTATIONS,
     MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN,
-    MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_SYNC_EXPLANATIONS, MCP_TOOL_TRACE_TO_CODE,
+    MCP_TOOL_GET_WORK_FEEDBACK, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_SUBMIT_PLAN,
+    MCP_TOOL_SYNC_EXPLANATIONS, MCP_TOOL_TRACE_TO_CODE,
     MCP_TOOL_VERIFY_CHANGE, MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_codes::{Coded, ErrorCode};
@@ -44,7 +45,8 @@ use crate::args::{
     CouplingArgs, DependenciesArgs, DiffArgs, DriftArgs, EditArchitectureArgs, HotspotsArgs,
     ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs, PathArgs, PatternsArgs,
     ProjectArgs, ReachableArgs, RenameArgs, RescanArgs, ReviewArgs, RulesArgs, SearchArgs,
-    SimilarArgs, SymbolArgs, SyncExplanationsArgs, SyntaxErrorsArgs, TestsArgs, TraceArgs,
+    SimilarArgs, SubmitPlanArgs, SymbolArgs, SyncExplanationsArgs, SyntaxErrorsArgs, TestsArgs,
+    TraceArgs, WorkFeedbackArgs,
     UnusedArgs, UsagesArgs, VerifyArgs, WriteInstructionArgs,
 };
 use crate::consts::{
@@ -61,8 +63,10 @@ use crate::consts::{
     TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_REVIEW,
     TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS,
     TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN,
-    TOOL_SEARCH_SYMBOLS, TOOL_SYNC_EXPLANATIONS, TOOL_TRACE_TO_CODE, TOOL_VERIFY_CHANGE,
+    TOOL_GET_WORK_FEEDBACK, TOOL_SEARCH_SYMBOLS, TOOL_SUBMIT_PLAN, TOOL_SYNC_EXPLANATIONS,
+    TOOL_TRACE_TO_CODE, TOOL_VERIFY_CHANGE,
     TOOL_WRITE_INSTRUCTION, UNKNOWN_FIELD_MARK, WRITE_INSTRUCTION_PERMISSION,
+    GET_WORK_FEEDBACK_PERMISSION, SUBMIT_PLAN_PERMISSION,
 };
 use crate::drain::{self, Running};
 use crate::error::McpError;
@@ -140,6 +144,8 @@ fn takes_refresh(name: &str) -> bool {
             | TOOL_EDIT_ARCHITECTURE
             | TOOL_WRITE_INSTRUCTION
             | TOOL_SYNC_EXPLANATIONS
+            | TOOL_SUBMIT_PLAN
+            | TOOL_GET_WORK_FEEDBACK
             | TOOL_VERIFY_CHANGE
     )
 }
@@ -326,6 +332,13 @@ fn instruction_definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError>
             MCP_TOOL_SYNC_EXPLANATIONS,
             false,
         )?,
+        definition_with::<SubmitPlanArgs>(messages, TOOL_SUBMIT_PLAN, MCP_TOOL_SUBMIT_PLAN, false)?,
+        definition_with::<WorkFeedbackArgs>(
+            messages,
+            TOOL_GET_WORK_FEEDBACK,
+            MCP_TOOL_GET_WORK_FEEDBACK,
+            true,
+        )?,
     ])
 }
 
@@ -379,6 +392,8 @@ fn required_permission(name: &str) -> Permission {
         TOOL_EDIT_ARCHITECTURE => EDIT_ARCHITECTURE_PERMISSION,
         TOOL_WRITE_INSTRUCTION => WRITE_INSTRUCTION_PERMISSION,
         TOOL_SYNC_EXPLANATIONS => SYNC_EXPLANATIONS_PERMISSION,
+        TOOL_SUBMIT_PLAN => SUBMIT_PLAN_PERMISSION,
+        TOOL_GET_WORK_FEEDBACK => GET_WORK_FEEDBACK_PERMISSION,
         _ => READ_TOOL_PERMISSION,
     }
 }
@@ -699,6 +714,10 @@ impl McpServer {
             TOOL_SYNC_EXPLANATIONS => call(arguments, |args| {
                 tools.sync_explanations(&principal, &args, client)
             }),
+            TOOL_SUBMIT_PLAN => call(arguments, |args| tools.submit_plan(&principal, &args)),
+            TOOL_GET_WORK_FEEDBACK => {
+                call(arguments, |args| tools.get_work_feedback(&principal, &args))
+            }
             _ => Err(unknown_tool()),
         }
     }

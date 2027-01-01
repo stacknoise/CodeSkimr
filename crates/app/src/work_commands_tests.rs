@@ -17,12 +17,12 @@ fn resume(fixture: &Fixture, project: u64) -> Result<Value, &'static str> {
     fixture.call("work.resume", json!({ "project": project }))
 }
 
-fn catalog(fixture: &Fixture) -> SqliteStore {
+pub(crate) fn catalog(fixture: &Fixture) -> SqliteStore {
     SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap()
 }
 
 /// Follows a branch of the project and returns the work.
-fn followed(fixture: &Fixture, project: u64) -> codeskimr_domain::Work {
+pub(crate) fn followed(fixture: &Fixture, project: u64) -> codeskimr_domain::Work {
     let name = WorkName::new("claude/example").unwrap();
     catalog(fixture)
         .follow_work(

@@ -222,7 +222,9 @@ fn register_work(
         at_commit: Arc::new(codeskimr_source::CommitText),
         task_file_bytes: config.work.task_file_bytes,
     });
-    codeskimr_screens::work::register_work_reads(registry, &changes, &task)
+    codeskimr_screens::work::register_work_reads(registry, &changes, &task)?;
+    let desk = crate::work_plan_desk::plan_desk(store, config);
+    codeskimr_screens::work_plan::register_plan(registry, &desk)
 }
 
 /// The commands of the base of "change since": resolving it and scanning it (ADR 0263, ADR 0305).
@@ -238,6 +240,8 @@ fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::work_task::WorkTask>()?;
     api.expose::<codeskimr_screens::work_since::WorkMarkSeen>()?;
     api.expose::<codeskimr_screens::work_since::WorkSince>()?;
+    api.expose::<codeskimr_screens::work_plan::WorkPlanRead>()?;
+    api.expose::<codeskimr_screens::work_plan::WorkPlanDecide>()?;
     api.expose::<codeskimr_screens::work::WorkFollowGet>()?;
     api.expose::<codeskimr_screens::work::WorkFollowSet>()
 }
@@ -320,7 +324,7 @@ fn register_work_review_of(
 }
 
 /// The limits of the text to copy for an agent.
-fn copy_limits(work: &Work) -> CopyLimits {
+pub(crate) fn copy_limits(work: &Work) -> CopyLimits {
     let size = |value: u32| usize::try_from(value).unwrap_or(usize::MAX);
     CopyLimits {
         name_chars: size(work.copy_name_chars),

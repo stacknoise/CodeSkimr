@@ -1,6 +1,9 @@
 //! The arguments of the tools. Their schemas are generated from these types.
 
-use crate::consts::{DEBUG_PROJECT, DEBUG_TRACE_ARGS};
+use crate::consts::{
+    DEBUG_PLAN_CHARS, DEBUG_PROJECT, DEBUG_SUBMIT_PLAN_ARGS, DEBUG_TRACE_ARGS,
+    DEBUG_WORK_FEEDBACK_ARGS,
+};
 use rmcp::schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
@@ -781,6 +784,49 @@ pub struct WriteInstructionArgs {
     /// project, always as a proposal that a person approves. Only `visibility` `project` and a
     /// `project` scope can be inherited.
     pub applies_to: Option<String>,
+}
+
+/// Arguments of `submit_plan`.
+#[derive(Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct SubmitPlanArgs {
+    /// The plan as plain text, at most `work.plan_chars` characters (4000 by default).
+    pub plan: String,
+    /// The branch of the work; left out, the one followed branch that waits for a plan.
+    pub branch: Option<String>,
+    /// Project id (default: this server's).
+    pub project: Option<u64>,
+}
+
+impl std::fmt::Debug for SubmitPlanArgs {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct(DEBUG_SUBMIT_PLAN_ARGS)
+            .field(DEBUG_PLAN_CHARS, &self.plan.chars().count())
+            .field(DEBUG_PROJECT, &self.project)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Arguments of `get_work_feedback`.
+#[derive(Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct WorkFeedbackArgs {
+    /// The branch of the work; left out, the one followed branch with a plan or waiting for one.
+    pub branch: Option<String>,
+    /// Project id (default: this server's).
+    pub project: Option<u64>,
+}
+
+impl std::fmt::Debug for WorkFeedbackArgs {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct(DEBUG_WORK_FEEDBACK_ARGS)
+            .field(DEBUG_PROJECT, &self.project)
+            .finish_non_exhaustive()
+    }
 }
 
 /// One explanation of `sync_explanations`.

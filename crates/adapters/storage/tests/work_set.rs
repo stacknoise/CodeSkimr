@@ -99,3 +99,88 @@ fn the_state_a_person_has_seen_is_kept_per_work_and_project() {
     store.set_seen_commit(project, one, &newer).unwrap();
     assert_eq!(store.seen_commit(project, one).unwrap(), Some(newer));
 }
+
+/// A store with one project and the id of a work in it.
+fn with_work() -> (SqliteStore, ProjectId, WorkId) {
+    let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+    let project = app_group(&store).main.id;
+    let name = WorkName::new("claude/example").unwrap();
+    let work = store
+        .follow_work(project, WorkKind::Branch, &name, Timestamp(1))
+        .unwrap();
+    (store, project, work.id)
+}
+
+#[test]
+fn a_plan_counts_its_versions_and_an_approval_does_not_hold_for_a_newer_plan() {
+    use codeskimr_application::ports::{PlanDecision, PlanState, WorkPlans};
+    let (store, project, work) = with_work();
+    assert_eq!(store.plan(project, work).unwrap(), None);
+    let first = store
+        .put_plan(project, work, "first idea", Timestamp(10))
+        .unwrap();
+    assert_eq!((first.version, first.state), (1, PlanState::Waiting));
+    let approve = PlanDecision {
+        version: 1,
+        state: PlanState::Approved,
+        comment: Some("go"),
+    };
+    let decided = store.decide_plan(project, work, approve).unwrap();
+    assert_eq!(decided.state, PlanState::Approved);
+    assert_eq!(decided.comment.as_deref(), Some("go"));
+    let second = store
+        .put_plan(project, work, "second idea", Timestamp(20))
+        .unwrap();
+    assert_eq!(second.version, 2);
+    assert_eq!(second.state, PlanState::WaitingAfterApproval);
+    assert_eq!(second.comment, None, "the comment belonged to the old plan");
+    assert_eq!(second.written, Timestamp(20));
+    let third = store
+        .put_plan(project, work, "third idea", Timestamp(30))
+        .unwrap();
+    assert_eq!(
+        third.state,
+        PlanState::WaitingAfterApproval,
+        "still no decision"
+    );
+}
+
+#[test]
+fn a_decision_for_another_version_or_without_a_plan_is_refused() {
+    use codeskimr_application::ports::{PlanDecision, PlanState, WorkPlans};
+    let (store, project, work) = with_work();
+    let decision = |version| PlanDecision {
+        version,
+        state: PlanState::Approved,
+        comment: None,
+    };
+    let none = store.decide_plan(project, work, decision(1)).unwrap_err();
+    assert_eq!(none.code(), ErrorCode::WorkPlanNotFound);
+    store.put_plan(project, work, "plan", Timestamp(1)).unwrap();
+    store
+        .put_plan(project, work, "plan 2", Timestamp(2))
+        .unwrap();
+    let stale = store.decide_plan(project, work, decision(1)).unwrap_err();
+    assert_eq!(stale.code(), ErrorCode::WorkPlanChanged);
+    let kept = store.plan(project, work).unwrap().unwrap();
+    assert_eq!(
+        kept.state,
+        PlanState::Waiting,
+        "a refused decision changes nothing"
+    );
+    assert_eq!(kept.text, "plan 2");
+}
+
+#[test]
+fn plan_writes_are_counted_per_work_and_hour() {
+    use codeskimr_application::ports::WorkPlans;
+    let (store, project, work) = with_work();
+    let other = WorkId::new(work.get() + 1);
+    let at = |seconds| (Timestamp(seconds), 2);
+    store.count_plan_write(project, work, at(100)).unwrap();
+    store.count_plan_write(project, work, at(200)).unwrap();
+    let third = store.count_plan_write(project, work, at(300)).unwrap_err();
+    assert_eq!(third.code(), ErrorCode::WorkPlanWritesOverLimit);
+    store.count_plan_write(project, other, at(300)).unwrap();
+    store.count_plan_write(project, work, at(3_700)).unwrap();
+}

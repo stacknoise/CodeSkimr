@@ -327,6 +327,22 @@ pub const WORK_KEY_STOPPED: &str = "work:stopped";
 /// The start of the key of the commit of a work that the person has seen, in `instruction_state`;
 /// the id of the work follows (ADR 0315).
 pub const WORK_KEY_SEEN: &str = "work:seen:";
+/// The start of the key of the plan text of a work (ADR 0317); the id of the work follows.
+pub const WORK_KEY_PLAN: &str = "work:plan:";
+/// The start of the key of the version of the plan of a work.
+pub const WORK_KEY_PLAN_VERSION: &str = "work:plan_version:";
+/// The start of the key of the state of the plan of a work.
+pub const WORK_KEY_PLAN_STATE: &str = "work:plan_state:";
+/// The start of the key of the comment of the person on the plan of a work.
+pub const WORK_KEY_PLAN_COMMENT: &str = "work:plan_comment:";
+/// The start of the key of the time the plan of a work was handed in.
+pub const WORK_KEY_PLAN_WRITTEN: &str = "work:plan_written:";
+/// The start of the key of the count of plans handed in for a work in the current hour.
+pub const WORK_KEY_PLAN_WRITES: &str = "work:plan_writes:";
+/// Separates the hour from the count in the stored value of the writes.
+pub const WORK_PLAN_WRITES_SEPARATOR: char = ':';
+/// Seconds in the window of the limit of plan writes.
+pub const WORK_PLAN_WRITES_WINDOW_SECONDS: i64 = 3600;
 /// The stored value of a signal that is set.
 pub const WORK_SIGNAL_ON: &str = "yes";
 /// The stored value of a signal that is not set.

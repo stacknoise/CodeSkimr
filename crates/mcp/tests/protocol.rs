@@ -1283,6 +1283,8 @@ async fn a_writing_tool_stays_off_without_a_switch_of_the_project_even_if_the_ap
         "edit_architecture",
         "write_instruction",
         "sync_explanations",
+        "submit_plan",
+        "get_work_feedback",
     ] {
         assert!(
             names.iter().all(|name| name != writing),
@@ -1366,6 +1368,8 @@ async fn a_server_without_a_project_never_offers_a_writing_tool() {
         "edit_architecture",
         "write_instruction",
         "sync_explanations",
+        "submit_plan",
+        "get_work_feedback",
     ] {
         switches
             .set_project_switch(common::PROJECT, writing, true)
@@ -1377,6 +1381,8 @@ async fn a_server_without_a_project_never_offers_a_writing_tool() {
         "edit_architecture",
         "write_instruction",
         "sync_explanations",
+        "submit_plan",
+        "get_work_feedback",
     ] {
         assert!(
             names.iter().all(|name| name != writing),
@@ -1460,4 +1466,45 @@ async fn the_tool_for_stack_traces_can_be_switched_off_by_the_app_and_by_a_proje
     let mut project = server_over(common::tools_switched(switches)).await;
     let refused = call_tool(&mut project, "trace_to_code", with_project).await;
     assert_eq!(refused["isError"], true);
+}
+
+#[tokio::test]
+async fn the_tools_for_work_in_progress_need_the_switch_of_the_group_and_the_right_to_annotate() {
+    let switches = common::writing_switched_on();
+    for tool in ["submit_plan", "get_work_feedback"] {
+        switches
+            .set_project_switch(common::PROJECT, tool, true)
+            .unwrap();
+    }
+    let messages = Messages::load().unwrap();
+    let owner = McpServer::new(
+        common::tools_switched(switches.clone()),
+        &messages,
+        Principal::local_owner(),
+    )
+    .unwrap();
+    let names = serve(owner).await.tool_names(2).await;
+    assert!(names.iter().any(|name| name == "submit_plan"));
+    assert!(names.iter().any(|name| name == "get_work_feedback"));
+    let reader = Principal::limited(PermissionSet::none().with(Permission::Read));
+    let server = McpServer::new(common::tools_switched(switches), &messages, reader).unwrap();
+    let names = serve(server).await.tool_names(2).await;
+    assert!(names.iter().all(|name| name != "submit_plan"));
+    assert!(names.iter().all(|name| name != "get_work_feedback"));
+}
+
+/// The size of the list with every tool, also those of the groups that are off by default, in
+/// characters (ADR 0317): the list that a client reads stays under `TOOL_LIST_MAX_CHARS`, the
+/// full list has its own guard, so that a group that is off by default cannot grow the list of
+/// the default selection.
+const FULL_TOOL_LIST_MAX_CHARS: u64 = 75_000;
+
+#[test]
+fn the_list_with_every_tool_stays_below_its_own_size_limit() {
+    let sizes = codeskimr_mcp::tool_sizes_standard().unwrap();
+    let total: u64 = sizes.values().sum();
+    assert!(
+        total <= FULL_TOOL_LIST_MAX_CHARS,
+        "the full tool list takes {total} characters"
+    );
 }

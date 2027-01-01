@@ -364,6 +364,7 @@ fn build_ports(
         explanations: store.clone(),
         tool_switches: store.clone(),
         reviews: ReviewReaders::over(&store, Arc::new(Blake3Digest)),
+        work_plans: crate::work_plan_desk::plan_desk(&store, config),
         snippets: analysis.snippets,
         clock: Arc::new(SystemClock),
         scanner,

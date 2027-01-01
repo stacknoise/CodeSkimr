@@ -800,6 +800,10 @@ pub struct Work {
     pub task_file_bytes: u64,
     /// Most characters of a foreign name in the text to copy for an agent (ADR 0315).
     pub copy_name_chars: u32,
+    /// Most characters of a plan that an agent hands in (ADR 0317).
+    pub plan_chars: u32,
+    /// Most plans an agent may hand in per work and hour (ADR 0317).
+    pub plan_writes_per_hour: u32,
     /// Most objections listed in the text to copy (ADR 0315).
     pub copy_items: u32,
     /// Most characters of the whole text to copy (ADR 0315).

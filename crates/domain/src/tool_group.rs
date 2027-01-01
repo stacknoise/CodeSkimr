@@ -3,7 +3,7 @@
 
 use crate::consts::{
     TOOL_GROUP_CHECK_SCAN, TOOL_GROUP_RELEASES, TOOL_GROUP_REVIEW_CHANGES, TOOL_GROUP_SEARCH_READ,
-    TOOL_GROUP_WRITE_ARCHITECTURE, TOOL_GROUP_WRITE_EXPLANATIONS, TOOL_GROUP_WRITE_INSTRUCTIONS,
+    TOOL_GROUP_WORK, TOOL_GROUP_WRITE_ARCHITECTURE, TOOL_GROUP_WRITE_EXPLANATIONS, TOOL_GROUP_WRITE_INSTRUCTIONS,
 };
 use crate::vocabulary::labeled_enum;
 
@@ -24,6 +24,8 @@ labeled_enum!(
         WriteInstructions => TOOL_GROUP_WRITE_INSTRUCTIONS,
         /// Writing explanations of symbols (ADR 0292).
         WriteExplanations => TOOL_GROUP_WRITE_EXPLANATIONS,
+        /// Handing in the plan of a work and reading the answer of the person (ADR 0317).
+        Work => TOOL_GROUP_WORK,
     }
 );
 
@@ -34,7 +36,10 @@ impl ToolGroup {
     pub const fn writes(self) -> bool {
         matches!(
             self,
-            Self::WriteArchitecture | Self::WriteInstructions | Self::WriteExplanations
+            Self::WriteArchitecture
+                | Self::WriteInstructions
+                | Self::WriteExplanations
+                | Self::Work
         )
     }
 }
@@ -44,12 +49,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exactly_the_three_writing_groups_write() {
+    fn exactly_the_four_writing_groups_write() {
         let writing: Vec<_> = ToolGroup::ALL
             .iter()
             .filter(|group| group.writes())
             .collect();
-        assert_eq!(writing.len(), 3);
+        assert_eq!(writing.len(), 4);
         assert!(!ToolGroup::SearchRead.writes());
     }
 

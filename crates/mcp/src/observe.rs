@@ -18,10 +18,10 @@ use serde_json::{Map, Value};
 use crate::consts::{
     ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_LINE_BREAK, ANSWER_LINE_MIN, ANSWER_PARAMS,
     ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE, ANSWER_TOKEN_CHARS,
-    ANSWER_TOTAL, ARG_SNIPPET, ARG_TRACE_TEXT, CLIENT_SEPARATOR, CLIENT_UNKNOWN,
+    ANSWER_TOTAL, ARG_BRANCH, ARG_PLAN_TEXT, ARG_SNIPPET, ARG_TRACE_TEXT, CLIENT_SEPARATOR, CLIENT_UNKNOWN,
     LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_DETAIL,
     PARAM_PROJECT, PARAM_SYMBOL, REASON_MASK, REASON_QUOTES, REASON_SPACE, RESOURCE_LOG_PREFIX,
-    RESOURCE_LOG_UNKNOWN, TOOL_TRACE_TO_CODE,
+    RESOURCE_LOG_UNKNOWN, TOOL_GET_WORK_FEEDBACK, TOOL_SUBMIT_PLAN, TOOL_TRACE_TO_CODE,
 };
 use crate::resources;
 
@@ -331,7 +331,17 @@ pub(crate) fn client_name(context: &RequestContext<RoleServer>) -> String {
 /// Whether the answer of `tool` may be kept in the log: the answer of `trace_to_code` names the
 /// frames of the pasted text, so it never is (ADR 0311).
 pub(crate) fn keeps_answer(switched_on: bool, tool: &str) -> bool {
-    switched_on && tool != TOOL_TRACE_TO_CODE
+    switched_on && tool != TOOL_TRACE_TO_CODE && tool != TOOL_GET_WORK_FEEDBACK
+}
+
+/// The arguments of `tool` that are foreign input: the log keeps their length only.
+fn foreign_arguments(tool: &str) -> &'static [&'static str] {
+    match tool {
+        TOOL_TRACE_TO_CODE => &[ARG_TRACE_TEXT],
+        TOOL_SUBMIT_PLAN => &[ARG_PLAN_TEXT, ARG_BRANCH],
+        TOOL_GET_WORK_FEEDBACK => &[ARG_BRANCH],
+        _ => &[],
+    }
 }
 
 /// The parameters of a call of the tool `tool`: the pasted text of `trace_to_code` is foreign
@@ -341,18 +351,15 @@ pub(crate) fn shape_of_call(
     level: McpLogLevel,
     arguments: Option<&JsonObject>,
 ) -> Shaped {
-    let Some(text) = arguments
-        .filter(|_| tool == TOOL_TRACE_TO_CODE)
-        .and_then(|args| args.get(ARG_TRACE_TEXT))
-        .and_then(Value::as_str)
-    else {
-        return shape(level, arguments);
-    };
-    let mut length = Map::new();
-    length.insert(LOG_CHARS_KEY.to_owned(), text.chars().count().into());
     let mut hidden = arguments.cloned().unwrap_or_default();
-    hidden.insert(ARG_TRACE_TEXT.to_owned(), Value::Object(length));
-    shape(level, Some(&hidden))
+    for key in foreign_arguments(tool) {
+        if let Some(text) = hidden.get(*key).and_then(Value::as_str) {
+            let mut length = Map::new();
+            length.insert(LOG_CHARS_KEY.to_owned(), text.chars().count().into());
+            hidden.insert((*key).to_owned(), Value::Object(length));
+        }
+    }
+    shape(level, arguments.map(|_| &hidden))
 }
 
 pub(crate) fn shape(level: McpLogLevel, arguments: Option<&JsonObject>) -> Shaped {

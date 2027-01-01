@@ -687,6 +687,8 @@ pub const TOOL_GROUP_WRITE_ARCHITECTURE: &str = "write_architecture";
 pub const TOOL_GROUP_WRITE_INSTRUCTIONS: &str = "write_instructions";
 /// Label of `ToolGroup::WriteExplanations`.
 pub const TOOL_GROUP_WRITE_EXPLANATIONS: &str = "write_explanations";
+/// The label of the group of the tools for work in progress (ADR 0317).
+pub const TOOL_GROUP_WORK: &str = "work";
 
 /// Label of `Trust::Approved`.
 pub const TRUST_APPROVED: &str = "approved";

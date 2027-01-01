@@ -28,7 +28,8 @@ pub use args::{
     ExplanationItemArg, ForbidArg, HotspotsArgs, ImpactArgs, InstructionArgs, InstructionListArgs,
     InstructionsArgs, LayerArg, PathArgs, PatternsArgs, ProjectArgs, PublicApiArg, ReachableArgs,
     RenameArgs, RescanArgs, ReviewArgs, RulesArgs, RulesEditArg, ScopeArgs, SearchArgs,
-    SimilarArgs, SymbolArgs, SyncExplanationsArgs, SyntaxErrorsArgs, TestsArgs, TraceArgs,
+    SimilarArgs, SubmitPlanArgs, SymbolArgs, SyncExplanationsArgs, SyntaxErrorsArgs, TestsArgs,
+    TraceArgs, WorkFeedbackArgs,
     UnusedArgs, UsagesArgs, VerifyArgs, WriteInstructionArgs,
 };
 pub use consts::{LEVEL_MODULE, LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
