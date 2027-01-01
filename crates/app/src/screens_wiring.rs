@@ -11,13 +11,12 @@ use crate::shared_keystore::Secrets;
 use crate::source_arg::classify;
 use crate::wiring::{folder_browser, git_browser};
 use codeskimr_application::compare::{CompareLimits, ScanComparer};
-use codeskimr_application::config::{Config, Work};
+use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::levels_cache::LevelsCache;
 use codeskimr_application::test_reach::TestReach;
-use codeskimr_application::work_copy::CopyLimits;
 use codeskimr_domain::{Author, ProjectId, ProjectSource};
 use codeskimr_parsing::Blake3Digest;
 use codeskimr_screens::agent_setup::AgentSetupGet;
@@ -295,7 +294,7 @@ fn register_review(
         window: CompareLimits::from(&config.compare).first_window(),
         levels: LevelsCache::default(),
         objections: catalog.clone(),
-        copy: copy_limits(&config.work),
+        copy: crate::work_plan_desk::copy_limits(&config.work),
         works: catalog.clone(),
         usages: catalog.clone(),
         env_depth: config.work.env_depth,
@@ -321,16 +320,6 @@ fn register_work_review_of(
         review: ports.clone(),
     });
     register_work_review(registry, &work_review)
-}
-
-/// The limits of the text to copy for an agent.
-pub(crate) fn copy_limits(work: &Work) -> CopyLimits {
-    let size = |value: u32| usize::try_from(value).unwrap_or(usize::MAX);
-    CopyLimits {
-        name_chars: size(work.copy_name_chars),
-        items: size(work.copy_items),
-        chars: size(work.copy_chars),
-    }
 }
 
 /// The commands of the views over the tests and the change coupling.

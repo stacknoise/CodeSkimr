@@ -108,7 +108,10 @@ impl Tools {
         };
         let total = match args.review {
             Some(id) => {
-                let viewed = self.reviews.view((project, ReviewId::new(id)), snapshot)?;
+                let viewed = self
+                    .work_plans
+                    .reviews
+                    .view((project, ReviewId::new(id)), snapshot)?;
                 let left: Vec<&ReviewItem> = viewed
                     .detail
                     .items
@@ -133,9 +136,12 @@ impl Tools {
         window: PageWindow,
         answer: &mut Answer,
     ) -> Result<usize, McpError> {
-        let reviews = self.reviews.store.reviews(project)?;
+        let reviews = self.work_plans.reviews.store.reviews(project)?;
         for review in window.take(&reviews) {
-            let viewed = self.reviews.view((project, review.id), snapshot)?;
+            let viewed = self
+                .work_plans
+                .reviews
+                .view((project, review.id), snapshot)?;
             answer.reviews.push(line_of(review, viewed.progress));
         }
         Ok(reviews.len())

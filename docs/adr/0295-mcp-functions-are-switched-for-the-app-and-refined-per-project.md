@@ -30,3 +30,7 @@ The product owner wants two places: the settings of the app switch functions on 
 - Settings per AI environment or per client (a self-reported name is no protection and the owner does not want it).
 - A tool through which an agent reads or changes these settings.
 - Switches for arguments of a tool or for the size of an answer (ADR 0240 and the limits of ADR 0239 stay as they are).
+
+## Addendum (2027-01-01, ADR 0317)
+
+A fourth group writes: "Work in progress" with `submit_plan` and `get_work_feedback`. Like the three writing groups it is off in the app and in every project until a person switches it on, and the app level never passes its value on to a project. The tools check the right `annotate`; a client without it does not see them.

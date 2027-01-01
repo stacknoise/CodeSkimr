@@ -3,59 +3,10 @@
 
 use std::fmt;
 
+pub use codeskimr_domain::PlanState;
 use codeskimr_domain::{ProjectId, Timestamp, WorkId};
 
-use crate::consts::{
-    PLAN_STATE_APPROVED, PLAN_STATE_CHANGES_REQUESTED, PLAN_STATE_WAITING,
-    PLAN_STATE_WAITING_AFTER_APPROVAL,
-};
 use crate::error::CodedError;
-
-/// Where a plan stands: it waits for the person, they approved it, or they asked for changes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlanState {
-    /// The person has not decided on this version.
-    Waiting,
-    /// The person has not decided on this version, but approved an earlier one: the plan changed
-    /// after an approval, so the approval does not hold.
-    WaitingAfterApproval,
-    /// The person approved this version.
-    Approved,
-    /// The person asked for changes to this version.
-    ChangesRequested,
-}
-
-impl PlanState {
-    /// The word that is stored and shown.
-    #[must_use]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Waiting => PLAN_STATE_WAITING,
-            Self::WaitingAfterApproval => PLAN_STATE_WAITING_AFTER_APPROVAL,
-            Self::Approved => PLAN_STATE_APPROVED,
-            Self::ChangesRequested => PLAN_STATE_CHANGES_REQUESTED,
-        }
-    }
-
-    /// The state a stored or received word means, `None` for an unknown word.
-    #[must_use]
-    pub fn parse(word: &str) -> Option<Self> {
-        [
-            Self::Waiting,
-            Self::WaitingAfterApproval,
-            Self::Approved,
-            Self::ChangesRequested,
-        ]
-        .into_iter()
-        .find(|state| state.label() == word)
-    }
-
-    /// Whether the person has decided (approved or asked for changes).
-    #[must_use]
-    pub const fn is_decided(self) -> bool {
-        matches!(self, Self::Approved | Self::ChangesRequested)
-    }
-}
 
 /// The plan of a work. The text and the comment are foreign or typed text: `Debug` shows only
 /// their lengths, so they never reach a log.
@@ -83,7 +34,7 @@ impl fmt::Debug for WorkPlan {
                 crate::consts::WORK_PLAN_DEBUG_COMMENT,
                 &self.comment.as_ref().map(String::len),
             )
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 

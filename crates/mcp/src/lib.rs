@@ -29,8 +29,7 @@ pub use args::{
     InstructionsArgs, LayerArg, PathArgs, PatternsArgs, ProjectArgs, PublicApiArg, ReachableArgs,
     RenameArgs, RescanArgs, ReviewArgs, RulesArgs, RulesEditArg, ScopeArgs, SearchArgs,
     SimilarArgs, SubmitPlanArgs, SymbolArgs, SyncExplanationsArgs, SyntaxErrorsArgs, TestsArgs,
-    TraceArgs, WorkFeedbackArgs,
-    UnusedArgs, UsagesArgs, VerifyArgs, WriteInstructionArgs,
+    TraceArgs, UnusedArgs, UsagesArgs, VerifyArgs, WorkFeedbackArgs, WriteInstructionArgs,
 };
 pub use consts::{LEVEL_MODULE, LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};

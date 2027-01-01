@@ -302,10 +302,11 @@ fn the_switch_is_no_tool_of_the_mcp_server() {
         .iter()
         .map(|tool| tool.name)
         .collect();
+    // The two tools of ADR 0317 are the only ones that name work; none can set the switch.
+    let named_work: Vec<&&str> = tools.iter().filter(|name| name.contains("work")).collect();
+    assert_eq!(named_work, [&"get_work_feedback"], "{tools:?}");
     assert!(
-        tools
-            .iter()
-            .all(|name| !name.contains("work") && !name.contains("follow")),
+        tools.iter().all(|name| !name.contains("follow")),
         "{tools:?}"
     );
 }

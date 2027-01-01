@@ -1334,11 +1334,7 @@ fn base_ports() -> Ports {
         freshness: Arc::new(FakeFreshness::default()),
         explanations: Arc::new(MemoryAgentExplanations::default()),
         tool_switches: Arc::new(MemoryToolSwitches::default()),
-        reviews: reviews(),
-        work_plans: codeskimr_application::work_plan_doubles::memory_desk(
-            (Arc::new(FixedClock), reviews()),
-            true,
-        ),
+        work_plans: plan_desk(true),
     }
 }
 
@@ -2571,14 +2567,20 @@ pub fn tools_switched(switches: Arc<MemoryToolSwitches>) -> Tools {
     Tools::new(ports, (limits(), risks()), PROJECT)
 }
 
+/// The desk of plans over memory with one branch; `followed` is whether the project follows its
+/// branches.
+fn plan_desk(followed: bool) -> Arc<codeskimr_application::work_plan::WorkPlanDesk> {
+    codeskimr_application::work_plan_doubles::memory_desk(
+        (Arc::new(FixedClock), reviews()),
+        followed,
+    )
+}
+
 /// Tools over a desk of plans that holds one branch; `followed` is whether the project follows
 /// its branches (ADR 0317).
 pub fn tools_following(followed: bool) -> Tools {
     let ports = Ports {
-        work_plans: codeskimr_application::work_plan_doubles::memory_desk(
-            (Arc::new(FixedClock), reviews()),
-            followed,
-        ),
+        work_plans: plan_desk(followed),
         ..base_ports()
     };
     Tools::new(ports, (limits(), risks()), PROJECT)

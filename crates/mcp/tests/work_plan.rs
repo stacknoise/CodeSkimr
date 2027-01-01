@@ -113,4 +113,3 @@ fn the_debug_print_of_the_arguments_holds_no_text() {
     let shown = format!("{:?}", feedback(Some(EXAMPLE_BRANCH)));
     assert!(!shown.contains(EXAMPLE_BRANCH));
 }
-

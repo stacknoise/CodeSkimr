@@ -1075,14 +1075,6 @@ pub const WORK_COPY_TAIL_BREAKS: usize = 2;
 /// The most digits of the length at the end of the text to copy.
 pub const WORK_COPY_LENGTH_DIGITS: usize = 10;
 
-/// The stored and shown word of a plan that waits for the person (ADR 0317).
-pub const PLAN_STATE_WAITING: &str = "waiting";
-/// The word of a plan that changed after the person approved an earlier version.
-pub const PLAN_STATE_WAITING_AFTER_APPROVAL: &str = "changed_after_approval";
-/// The word of a plan the person approved.
-pub const PLAN_STATE_APPROVED: &str = "approved";
-/// The word of a plan the person asked to change.
-pub const PLAN_STATE_CHANGES_REQUESTED: &str = "changes_requested";
 /// The name `Debug` shows for a plan, which holds foreign text (only lengths follow).
 pub const WORK_PLAN_DEBUG_NAME: &str = "WorkPlan";
 /// The name `Debug` shows for a decision.
@@ -1095,8 +1087,6 @@ pub const WORK_PLAN_DEBUG_VERSION: &str = "version";
 pub const WORK_PLAN_DEBUG_STATE: &str = "state";
 /// The field of the length of the comment.
 pub const WORK_PLAN_DEBUG_COMMENT: &str = "comment_len";
-/// The line break of a plan.
-pub const WORK_PLAN_LINE_BREAK: &str = "\n";
 /// Most characters of the comment of the person on a plan.
 pub const WORK_PLAN_MAX_COMMENT_CHARS: usize = 1000;
 /// The name `Debug` shows for the answer an agent reads (only counts and the state follow).

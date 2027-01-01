@@ -43,7 +43,7 @@ impl SqliteStore {
         let stored = self.plan_text(project, WORK_KEY_PLAN_STATE, work)?;
         Ok(stored
             .as_deref()
-            .and_then(PlanState::parse)
+            .and_then(|word| word.parse::<PlanState>().ok())
             .unwrap_or(PlanState::Waiting))
     }
 

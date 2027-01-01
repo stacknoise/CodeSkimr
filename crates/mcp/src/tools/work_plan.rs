@@ -24,7 +24,7 @@ use crate::error::McpError;
 struct ReceiptAnswer {
     /// The version of the stored plan.
     version: u32,
-    /// `waiting`, or `waiting_after_approval` if an approved plan was replaced.
+    /// `waiting`, or `changed_after_approval` if an approved plan was replaced.
     state: &'static str,
     note: &'static str,
 }
@@ -33,7 +33,7 @@ struct ReceiptAnswer {
 #[derive(Serialize)]
 struct PlanAnswer {
     version: u32,
-    /// `waiting`, `waiting_after_approval`, `approved` or `changes_requested`.
+    /// `waiting`, `changed_after_approval`, `approved` or `changes_requested`.
     state: &'static str,
     /// What the person wrote with the decision.
     comment: Option<String>,
@@ -113,7 +113,9 @@ impl Tools {
     ) -> Result<Value, McpError> {
         access::require(principal, GET_WORK_FEEDBACK_PERMISSION)?;
         let project = self.project(args.project)?.id;
-        let feedback = self.work_plans().feedback(project, args.branch.as_deref())?;
+        let feedback = self
+            .work_plans()
+            .feedback(project, args.branch.as_deref())?;
         to_json(&FeedbackAnswer::of(feedback))
     }
 }

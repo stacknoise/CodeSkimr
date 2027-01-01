@@ -159,7 +159,10 @@ impl Command for WorkPlanDecide {
     fn execute(&self, request: Request<'_, Self>) -> Result<WorkPlanOut, CodedError> {
         access::require(request.principal, Permission::Annotate)?;
         let input = &request.input;
-        let state = PlanState::parse(&input.decision)
+        let state = input
+            .decision
+            .parse::<PlanState>()
+            .ok()
             .filter(|state| state.is_decided())
             .ok_or_else(|| CodedError::new(ErrorCode::RequestInvalid))?;
         let plan = self.desk.decide(

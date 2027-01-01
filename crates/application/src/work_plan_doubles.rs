@@ -10,10 +10,10 @@ use codeskimr_domain::{
 };
 
 use crate::error::CodedError;
+use crate::ports::ReviewObjections;
 use crate::ports::{
     Clock, PlanDecision, PlanState, ScanEntry, WorkPlan, WorkPlans, WorkSignals, WorkStore,
 };
-use crate::ports::ReviewObjections;
 use crate::review::ReviewReaders;
 use crate::work_copy::CopyLimits;
 use crate::work_plan::{PlanLimits, WorkPlanDesk};
@@ -112,7 +112,7 @@ impl WorkStore for World {
         _: Option<(&WorkTask, TaskSource)>,
         _: Timestamp,
     ) -> Result<(), CodedError> {
-        Ok(())
+        Err(CodedError::new(ErrorCode::WorkNotFound))
     }
 
     fn mark_work_state(
@@ -242,7 +242,7 @@ impl ReviewObjections for World {
         _: &ItemTarget,
         _: Timestamp,
     ) -> Result<(), CodedError> {
-        Ok(())
+        Err(CodedError::new(ErrorCode::ReviewNotFound))
     }
 
     fn objections(

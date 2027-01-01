@@ -11,7 +11,21 @@ use codeskimr_domain::{
 use crate::error::CodedError;
 use crate::ports::{ReviewObjections, ReviewStore};
 use crate::review::{ReviewReads, Tick, current_state, freshness_of, set_state};
+use crate::work_copy::CopyItem;
 use codeskimr_codes::ErrorCode;
+
+/// The objections as the items of the text to copy for an agent.
+#[must_use]
+pub fn copy_items(found: &[ObjectionView]) -> Vec<CopyItem<'_>> {
+    found
+        .iter()
+        .map(|view| CopyItem {
+            kind: view.objection.kind,
+            reason: &view.objection.reason,
+            target: &view.target,
+        })
+        .collect()
+}
 
 /// What a person objects to, and why.
 #[derive(Debug, Clone)]

@@ -7,7 +7,8 @@
 
 use crate::ModelError;
 use crate::consts::{
-    MAX_WORK_NAME_CHARS, TASK_SOURCE_AGENT, TASK_SOURCE_FILE, TASK_SOURCE_PERSON,
+    MAX_WORK_NAME_CHARS, PLAN_STATE_APPROVED, PLAN_STATE_CHANGES_REQUESTED, PLAN_STATE_WAITING,
+    PLAN_STATE_WAITING_AFTER_APPROVAL, TASK_SOURCE_AGENT, TASK_SOURCE_FILE, TASK_SOURCE_PERSON,
     WORK_DEBUG_HAS_TASK, WORK_DEBUG_ID, WORK_DEBUG_KIND, WORK_DEBUG_NAME, WORK_DEBUG_PHASE,
     WORK_DEBUG_PROJECT, WORK_KIND_BRANCH, WORK_KIND_FOLDER, WORK_PHASE_DONE, WORK_PHASE_DROPPED,
     WORK_PHASE_PLAN, WORK_PHASE_REVIEW, WORK_PHASE_WORK,
@@ -81,6 +82,29 @@ impl WorkPhase {
     #[must_use]
     pub const fn is_ended(self) -> bool {
         matches!(self, Self::Done | Self::Dropped)
+    }
+}
+
+labeled_enum!(
+    /// Where the plan of an agent stands (ADR 0317).
+    PlanState {
+        /// The person has not decided on this version.
+        Waiting => PLAN_STATE_WAITING,
+        /// The person has not decided on this version, but approved an earlier one: the plan
+        /// changed after an approval, so the approval does not hold.
+        WaitingAfterApproval => PLAN_STATE_WAITING_AFTER_APPROVAL,
+        /// The person approved this version.
+        Approved => PLAN_STATE_APPROVED,
+        /// The person asked for changes to this version.
+        ChangesRequested => PLAN_STATE_CHANGES_REQUESTED,
+    }
+);
+
+impl PlanState {
+    /// Whether the person has decided (approved or asked for changes).
+    #[must_use]
+    pub const fn is_decided(self) -> bool {
+        matches!(self, Self::Approved | Self::ChangesRequested)
     }
 }
 

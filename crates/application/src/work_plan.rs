@@ -1,22 +1,22 @@
 //! The plan an agent hands in and the answer of the person (ADR 0317). One desk serves the two
 //! MCP tools and the commands of the interface, so both see the same rules: the text of the plan
-//! is foreign, it is cleaned and limited here and never goes into a log or an error.
+//! is foreign, it is cleaned and capped here and never goes into a log or an error.
 
 use std::sync::Arc;
 
 use codeskimr_domain::{
-    MAX_WORK_NAME_CHARS, ProjectId, Work, WorkId, WorkKind, WorkName, WorkPhase, is_hidden,
+    MAX_WORK_NAME_CHARS, ProjectId, Review, Work, WorkId, WorkKind, WorkName, WorkPhase, clean,
 };
 
-use crate::consts::{WORK_PLAN_LINE_BREAK, WORK_PLAN_MAX_COMMENT_CHARS};
+use crate::consts::WORK_PLAN_MAX_COMMENT_CHARS;
 use crate::error::CodedError;
 use crate::ports::{
     Clock, PlanDecision, PlanState, ReviewObjections, ScanEntry, WorkPlan, WorkPlans, WorkSignals,
     WorkStore,
 };
-use crate::review::objection::views;
+use crate::review::objection::{copy_items, views};
 use crate::review::{ReviewReaders, ReviewReads};
-use crate::work_copy::{CopyItem, CopyLimits, copy_text};
+use crate::work_copy::{CopyLimits, copy_text};
 use codeskimr_codes::ErrorCode;
 
 /// The limits of the plans (`work.plan_*`).
@@ -89,16 +89,7 @@ impl std::fmt::Debug for Feedback {
 /// The text without control and invisible characters, except the line break; trimmed.
 #[must_use]
 pub fn clean_plan(text: &str) -> String {
-    text.lines()
-        .map(|line| {
-            line.chars()
-                .filter(|each| !is_hidden(*each))
-                .collect::<String>()
-        })
-        .collect::<Vec<_>>()
-        .join(WORK_PLAN_LINE_BREAK)
-        .trim()
-        .to_owned()
+    clean(text).trim().to_owned()
 }
 
 /// A work that an agent may hand a plan in for: a running branch in the phase plan or work.
@@ -205,13 +196,13 @@ impl WorkPlanDesk {
         })
     }
 
-    /// The text to copy of the open objections of the review that follows the work, and their number.
-    fn objections_of(
+    /// The review that follows the work, if it has one.
+    fn following_review(
         &self,
         project: ProjectId,
-        work: &Work,
-    ) -> Result<(String, usize), CodedError> {
-        let review = self
+        work: WorkId,
+    ) -> Result<Option<Review>, CodedError> {
+        Ok(self
             .reviews
             .store
             .reviews(project)?
@@ -219,8 +210,17 @@ impl WorkPlanDesk {
             .find(|one| {
                 one.work
                     .as_ref()
-                    .is_some_and(|followed| followed.follows && followed.work == work.id)
-            });
+                    .is_some_and(|followed| followed.follows && followed.work == work)
+            }))
+    }
+
+    /// The text to copy of the open objections of the review that follows the work, and their number.
+    fn objections_of(
+        &self,
+        project: ProjectId,
+        work: &Work,
+    ) -> Result<(String, usize), CodedError> {
+        let review = self.following_review(project, work.id)?;
         let scans = self.works.work_scans(project, work.id)?;
         let (Some(review), Some(snapshot)) =
             (review, newest_state(&scans, work.fork_commit.as_ref()))
@@ -238,14 +238,7 @@ impl WorkPlanDesk {
             (project, review.id),
             snapshot,
         )?;
-        let items: Vec<CopyItem<'_>> = found
-            .iter()
-            .map(|view| CopyItem {
-                kind: view.objection.kind,
-                reason: &view.objection.reason,
-                target: &view.target,
-            })
-            .collect();
+        let items = copy_items(&found);
         Ok((copy_text(&items, &self.copy), items.len()))
     }
 

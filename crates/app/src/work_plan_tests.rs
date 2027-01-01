@@ -118,8 +118,8 @@ fn only_the_right_to_annotate_decides_and_a_plan_can_be_read_with_the_right_to_r
 }
 
 #[test]
-fn the_desk_refuses_bad_plans_branches_unfollowed_projects_and_too_many_plans() {
-    let (fixture, desk, project, work) = world();
+fn the_desk_refuses_bad_plans_and_unknown_branches() {
+    let (_fixture, desk, project, _work) = world();
     assert_eq!(
         code(desk.submit(project, (Some(BRANCH), " \u{200b} "))),
         ErrorCode::WorkPlanInvalid
@@ -143,6 +143,11 @@ fn the_desk_refuses_bad_plans_branches_unfollowed_projects_and_too_many_plans() 
         ErrorCode::WorkForBranchNotFound,
         "no work waits in the plan yet"
     );
+}
+
+#[test]
+fn the_desk_refuses_too_many_plans_and_unfollowed_projects() {
+    let (fixture, desk, project, work) = world();
     for _ in 0..6 {
         desk.submit(project, (Some(BRANCH), "plan")).unwrap();
     }

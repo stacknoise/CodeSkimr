@@ -31,7 +31,9 @@ import { loadChanges, openWork, pageTab, resetWorkPage, showPageTab, workChanges
 import { loadTask, resetTask } from "./task";
 import { HistoryTab } from "./HistoryTab";
 import { loadHistory, resetHistory } from "./history";
+import { loadPlan, resetPlan } from "./plan";
 import { loadReview, resetReview } from "./review";
+import { PlanTab } from "./PlanTab";
 import { ReviewTab } from "./ReviewTab";
 import { TaskTab } from "./TaskTab";
 import { BaseBar } from "./BaseBar";
@@ -173,6 +175,7 @@ function refreshShownTab(): void {
     [TAB.changes]: loadChanges,
     [TAB.review]: loadReview,
     [TAB.history]: loadHistory,
+    [TAB.plan]: loadPlan,
   };
   void loads[pageTab()]();
 }
@@ -195,6 +198,7 @@ function keepPageFresh(): void {
         resetTask();
         resetReview();
         resetHistory();
+        resetPlan();
         navigate(WORK_ROUTE.path);
       },
       { defer: true },
@@ -216,6 +220,7 @@ function Tabs() {
           { id: TAB.changes, label: t(I18N_KEYS.WORK_PAGE_TAB_CHANGES) },
           { id: TAB.review, label: t(I18N_KEYS.WORK_PAGE_TAB_REVIEW) },
           { id: TAB.history, label: t(I18N_KEYS.WORK_PAGE_TAB_HISTORY) },
+          { id: TAB.plan, label: t(I18N_KEYS.WORK_PAGE_TAB_PLAN) },
         ]}
       />
       <Switch>
@@ -227,6 +232,9 @@ function Tabs() {
         </Match>
         <Match when={pageTab() === TAB.history}>
           <HistoryTab />
+        </Match>
+        <Match when={pageTab() === TAB.plan}>
+          <PlanTab />
         </Match>
         <Match when={true}>
           <ChangesTab />
