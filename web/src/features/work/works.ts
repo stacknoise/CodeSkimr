@@ -19,6 +19,7 @@ export interface WorkRow {
 export interface NotableState {
   high: number;
   layer_breaks: number;
+  changed_again: number;
 }
 
 /** How far the review of a work is (`ReviewState` in crates/screens/src/work.rs). */

@@ -12,6 +12,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
 use codeskimr_application::ports::{CredentialStore, WorkNotables};
+use codeskimr_application::review::ReviewReaders;
 use codeskimr_cli::GlobalOptions;
 use codeskimr_codes::Coded as _;
 use codeskimr_codes::ErrorCode;
@@ -272,6 +273,7 @@ fn notable_counts(
         signals: catalog.clone(),
         comparer: Arc::new(crate::scan_compare::comparer(catalog, config, roots)),
         window: CompareLimits::from(&config.compare).first_window(),
+        reviews: ReviewReaders::over(catalog, Arc::new(codeskimr_parsing::Blake3Digest)),
     })
 }
 

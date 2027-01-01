@@ -73,6 +73,8 @@ pub struct NotableState {
     pub high: u32,
     /// The changed symbols that a new layer violation or cycle touches.
     pub layer_breaks: u32,
+    /// The checked items that changed again since (0 while the work has no review).
+    pub changed_again: u32,
 }
 
 /// How far the review of a work is, counted from what is stored (no comparison is made).
@@ -161,6 +163,7 @@ impl WorkPorts {
                 Some(NotableState {
                     high: found.high,
                     layer_breaks: found.layer_breaks,
+                    changed_again: found.changed_again,
                 })
             })
             .collect()

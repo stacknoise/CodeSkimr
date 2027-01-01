@@ -96,6 +96,7 @@ fn what_stands_out_in_a_work_is_kept_with_its_commit() {
     let work = codeskimr_domain::WorkId::new(7);
     assert_eq!(store.notable(PROJECT, work).unwrap(), None, "nothing yet");
     let counted = codeskimr_application::ports::WorkNotable {
+        changed_again: 2,
         commit: codeskimr_domain::CommitHash::new("a1b2c3").unwrap(),
         high: 4,
         layer_breaks: 1,
