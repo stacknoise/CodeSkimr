@@ -24,9 +24,10 @@ use gix::bstr::ByteSlice;
 use gix::objs::{Data, Find, FindHeader, Header};
 
 use crate::consts::{
-    BOT_NAMES, BOT_SUFFIX, EMAIL_AT, MAILMAP_FILE, MAX_AUTHOR_READ_CHARS, MAX_BLAME_AUTHORS,
-    MAX_BLAME_HUNKS, MAX_BLAME_MS, MAX_BLAME_OBJECT_BYTES, MAX_COMMIT_OBJECT_BYTES,
-    MAX_DELTA_CHAIN, MAX_MAILMAP_BYTES,
+    BOT_NAMES, BOT_SUFFIX, COMMIT_GRAPH_NAMES, EMAIL_AT, MAILMAP_FILE, MAX_AUTHOR_READ_CHARS,
+    MAX_BLAME_AUTHORS, MAX_BLAME_HUNKS, MAX_BLAME_MS, MAX_BLAME_OBJECT_BYTES,
+    MAX_COMMIT_GRAPH_BYTES, MAX_COMMIT_OBJECT_BYTES, MAX_DELTA_CHAIN, MAX_MAILMAP_BYTES,
+    OBJECTS_INFO_DIR,
 };
 use crate::refs::{clean_text, open, readable};
 
@@ -148,22 +149,51 @@ fn author_of(
     (!is_bot(&name, &email)).then_some(GitBlameAuthor { email, name })
 }
 
-/// The `.mailmap` of the folder: a plain file of at most `MAX_MAILMAP_BYTES`, read here so that a
-/// hostile file cannot fill the memory; without such a file no author is merged.
-fn mailmap_of(folder: &Path) -> gix::mailmap::Snapshot {
+/// The `.mailmap` of the folder: the plain file of the working folder, or else the file of the
+/// head commit (a clone without a working tree has none), at most `MAX_MAILMAP_BYTES`, read here
+/// so that a hostile file cannot fill the memory; without such a file no author is merged.
+fn mailmap_of(folder: &Path, repository: &Repository, head: ObjectId) -> gix::mailmap::Snapshot {
+    let bytes = work_mailmap(folder)
+        .or_else(|| head_mailmap(repository, head))
+        .unwrap_or_default();
+    gix::mailmap::Snapshot::from_bytes(&bytes)
+}
+
+/// The `.mailmap` of the working folder if it is a plain file; a link is not followed.
+fn work_mailmap(folder: &Path) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     let opened = gix_fs::open_read_only_no_follow(&folder.join(MAILMAP_FILE));
-    let read = match opened {
-        Ok(gix_fs::FileOrSymlink::File(file)) => {
-            file.take(MAX_MAILMAP_BYTES).read_to_end(&mut bytes).is_ok()
-        }
-        _ => false,
-    };
-    if read {
-        gix::mailmap::Snapshot::from_bytes(&bytes)
-    } else {
-        gix::mailmap::Snapshot::default()
+    match opened {
+        Ok(gix_fs::FileOrSymlink::File(file)) => file
+            .take(MAX_MAILMAP_BYTES)
+            .read_to_end(&mut bytes)
+            .is_ok()
+            .then_some(bytes),
+        _ => None,
     }
+}
+
+/// The `.mailmap` of the head commit if it is a plain file of the root tree and within the
+/// limit; the objects are checked by their header before they are read.
+fn head_mailmap(repository: &Repository, head: ObjectId) -> Option<Vec<u8>> {
+    if !readable(repository, head, MAX_COMMIT_OBJECT_BYTES) {
+        return None;
+    }
+    let commit = repository.find_commit(head).ok()?;
+    let tree_id = commit.tree_id().ok()?.detach();
+    if !readable(repository, tree_id, MAX_BLAME_OBJECT_BYTES) {
+        return None;
+    }
+    let entry = commit
+        .tree()
+        .ok()?
+        .lookup_entry_by_path(MAILMAP_FILE)
+        .ok()??;
+    let id = entry.object_id();
+    if !entry.mode().is_blob() || !readable(repository, id, MAX_MAILMAP_BYTES) {
+        return None;
+    }
+    Some(repository.find_object(id).ok()?.detach().data)
 }
 
 /// The authors of a blame: each address once, at most `MAX_BLAME_AUTHORS`.
@@ -195,13 +225,14 @@ impl AuthorBook {
 fn hunks_of(
     repository: &Repository,
     (folder, deadline): (&Path, Instant),
+    head: ObjectId,
     entries: &[gix::blame::BlameEntry],
     since: i64,
 ) -> Result<(Vec<GitBlameAuthor>, Vec<GitBlameHunk>), GitBlameFailure> {
     if entries.len() > MAX_BLAME_HUNKS {
         return Err(GitBlameFailure::TooBig);
     }
-    let mailmap = mailmap_of(folder);
+    let mailmap = mailmap_of(folder, repository, head);
     let mut seen: HashMap<ObjectId, Option<usize>> = HashMap::new();
     let mut book = AuthorBook::default();
     let mut hunks = Vec::with_capacity(entries.len());
@@ -286,6 +317,7 @@ fn blame_within(
             let (authors, hunks) = hunks_of(
                 &repository,
                 (folder, guard.deadline),
+                head,
                 &outcome.entries,
                 since,
             )?;
@@ -301,6 +333,35 @@ fn blame_within(
     }
 }
 
+/// Whether the commit graph files of the repository are together within `MAX_COMMIT_GRAPH_BYTES`.
+/// The library reads them outside the guarded store, so the size is looked at first; a graph that
+/// is left out only makes the blame slower.
+fn commit_graph_fits(repository: &Repository) -> bool {
+    let info = repository.objects.store_ref().path().join(OBJECTS_INFO_DIR);
+    let total: u64 = COMMIT_GRAPH_NAMES
+        .iter()
+        .map(|name| size_below(&info.join(name)))
+        .sum();
+    total <= MAX_COMMIT_GRAPH_BYTES
+}
+
+/// The size of the file at `path`, or of the files directly in the folder, in bytes; a link is
+/// not followed (and counts as its own size).
+fn size_below(path: &Path) -> u64 {
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return 0;
+    };
+    if !meta.is_dir() {
+        return meta.len();
+    }
+    std::fs::read_dir(path)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| size_below(&entry.path()))
+        .sum()
+}
+
 /// Runs the blame through the guarded store; `None` if the library fails.
 fn run(
     repository: &Repository,
@@ -309,7 +370,11 @@ fn run(
     path: &str,
     since: i64,
 ) -> Option<gix::blame::Outcome> {
-    let cache = repository.commit_graph_if_enabled().ok()?;
+    let cache = if commit_graph_fits(repository) {
+        repository.commit_graph_if_enabled().ok()?
+    } else {
+        None
+    };
     let mut resources = repository.diff_resource_cache_for_tree_diff().ok()?;
     let options = gix::blame::Options {
         since: Some(gix::date::Time::new(since, 0)),
@@ -458,5 +523,32 @@ mod tests {
         std::os::unix::fs::symlink(&target, dir.path().join(MAILMAP_FILE)).unwrap();
         let blame = blame_file(dir.path(), FILE, i64::MIN).unwrap();
         assert_eq!(blame.authors.len(), 2);
+    }
+
+    #[test]
+    fn the_mailmap_of_the_head_is_used_when_the_working_folder_has_none() {
+        let dir = repo();
+        commit_as(dir.path(), "Ada", "ada@old.example", "one\n");
+        std::fs::write(
+            dir.path().join(MAILMAP_FILE),
+            "Ada <ada@new.example> <ada@old.example>\n",
+        )
+        .unwrap();
+        git(dir.path(), &["add", MAILMAP_FILE]);
+        commit_as(dir.path(), "Ada L", "ada@new.example", "one\ntwo\n");
+        std::fs::remove_file(dir.path().join(MAILMAP_FILE)).unwrap();
+        let blame = blame_file(dir.path(), FILE, i64::MIN).unwrap();
+        assert_eq!(blame.authors.len(), 1);
+    }
+
+    #[test]
+    fn the_size_of_the_commit_graph_files_adds_up_and_a_missing_one_counts_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(size_below(&dir.path().join("none")), 0);
+        std::fs::write(dir.path().join("one"), [0_u8; 10]).unwrap();
+        std::fs::create_dir(dir.path().join("chain")).unwrap();
+        std::fs::write(dir.path().join("chain").join("two"), [0_u8; 5]).unwrap();
+        assert_eq!(size_below(&dir.path().join("one")), 10);
+        assert_eq!(size_below(&dir.path().join("chain")), 5);
     }
 }
