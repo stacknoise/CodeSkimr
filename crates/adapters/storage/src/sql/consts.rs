@@ -1981,6 +1981,11 @@ pub const REVIEW_BY_ID: &str = "SELECT id, project_id, name, base_snapshot, targ
 pub const REVIEWS: &str = "SELECT id, project_id, name, base_snapshot, target_snapshots, \
     base_label, target_label, author, created, updated, work_id, follows_work FROM review \
     WHERE project_id = ?1 ORDER BY id DESC";
+/// How many items each review of a project has and how many of them are checked: project.
+pub const REVIEW_COUNTS: &str = "SELECT review.id, COUNT(item.id), \
+    COALESCE(SUM(item.state = 'checked'), 0) FROM review \
+    LEFT JOIN review_item item ON item.review_id = review.id \
+    WHERE review.project_id = ?1 GROUP BY review.id ORDER BY review.id DESC";
 /// Deletes a review with its items: project, id.
 pub const REVIEW_DELETE: &str = "DELETE FROM review WHERE project_id = ?1 AND id = ?2";
 /// Adds an item that nobody has looked at (one that is listed twice is added once): review, item kind, target kind, name, parameters.

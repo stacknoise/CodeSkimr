@@ -162,7 +162,8 @@ pub use report::{
 pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
 pub use retention::RetentionStore;
 pub use review::{
-    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewObjections, ReviewStore, ScopeChange,
+    FileHashes, ItemChange, NewReview, ReviewCounts, ReviewDetail, ReviewObjections, ReviewStore,
+    ScopeChange,
 };
 pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
