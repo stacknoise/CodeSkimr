@@ -37,7 +37,7 @@ pub(crate) fn register(
     crate::project_files_sweep::sweep_orphan_project_files(store.as_ref(), locations);
     let reader = Arc::new(FolderHistory::new(
         store.clone(),
-        ProjectRoots::new(locations),
+        ProjectRoots::new(locations).with_groups(store.clone()),
     ));
     register_possible(registry, (store, locations))?;
     let state = Arc::new(BlameState::default());
@@ -74,7 +74,7 @@ fn register_possible(
             index: store.clone(),
             checks: Arc::new(StoredRules::new(
                 store.clone(),
-                ProjectRoots::new(locations),
+                ProjectRoots::new(locations).with_groups(store.clone()),
             )),
         }),
     )

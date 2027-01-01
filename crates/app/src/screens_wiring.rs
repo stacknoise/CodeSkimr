@@ -210,7 +210,7 @@ fn register_work(
         comparer: Arc::new(crate::scan_compare::comparer(
             store,
             config,
-            ProjectRoots::new(locations),
+            grouped_roots(locations, store),
         )),
         signals: store.clone(),
     });
@@ -271,7 +271,7 @@ fn register_review(
     let comparer = Arc::new(crate::scan_compare::comparer(
         catalog,
         config,
-        ProjectRoots::new(locations),
+        grouped_roots(locations, catalog),
     ));
     let ports = Arc::new(ReviewPorts {
         projects: catalog.clone(),

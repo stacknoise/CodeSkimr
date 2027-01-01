@@ -36,7 +36,7 @@ pub fn architecture_edits(
             store.clone(),
             Arc::new(ProjectFiles::new(
                 store.clone(),
-                ProjectRoots::new(locations),
+                ProjectRoots::new(locations).with_groups(store.clone()),
             )),
         )
     })
