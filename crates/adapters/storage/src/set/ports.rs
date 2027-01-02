@@ -497,6 +497,8 @@ impl ReviewObjections for SqliteStore {
 impl WorkStore for SqliteStore {
     forward! { WorkStore via of_project:
         fn follow_work(&self, project: ProjectId, kind: WorkKind, name: &WorkName, now: Timestamp) -> Result<Work, CodedError>;
+        fn renew_work(&self, project: ProjectId, kind: WorkKind, name: &WorkName, now: Timestamp) -> Result<Work, CodedError>;
+        fn set_end_commit(&self, project: ProjectId, id: WorkId, commit: &CommitHash, now: Timestamp) -> Result<(), CodedError>;
         fn works(&self, project: ProjectId) -> Result<Vec<Work>, CodedError>;
         fn work(&self, project: ProjectId, id: WorkId) -> Result<Work, CodedError>;
         fn set_phase(&self, project: ProjectId, id: WorkId, phase: WorkPhase, now: Timestamp) -> Result<(), CodedError>;

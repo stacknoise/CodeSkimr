@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    BranchPattern, ProjectId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
+    BranchPattern, CommitHash, ProjectId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
 };
 
 use super::{PollPorts, WorkSource};
@@ -15,7 +15,7 @@ use crate::error::CodedError;
 use crate::ports::{
     FetchLimits, FetchTarget, ForkPoint, ListLimits, RemoteTip, WorkRemote, WorkStore,
 };
-use crate::work_doubles::FakeStore;
+use crate::work_doubles::{FakeStore, state_at};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -283,15 +283,140 @@ fn a_cancelled_poll_does_not_count_as_a_success() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn an_ended_work_is_not_fetched_again() -> TestResult {
-    let (remote, store, config, mut source) = one_branch_fixture()?;
+/// Sets the phase and the tip a work ended on, for the work at `index`.
+fn end_work(
+    store: &FakeStore,
+    (index, phase): (usize, WorkPhase),
+    end_commit: Option<&str>,
+) -> TestResult {
+    let mut works = store.works.lock().map_err(|_| "lock")?;
+    let work = works.get_mut(index).ok_or("no such work")?;
+    work.phase = phase;
+    work.end_commit = end_commit.map(CommitHash::new).transpose()?;
+    Ok(())
+}
+
+/// The remote serves `agent/a` at the tip "1"; the store holds its work, ended as given.
+fn ended_fixture(
+    phase: WorkPhase,
+    ended_on: Option<&str>,
+) -> Result<Fixture, Box<dyn std::error::Error>> {
+    let (remote, store, config, source) = one_branch_fixture()?;
     let name = WorkName::new("agent/a")?;
     store.follow_work(PROJECT, WorkKind::Branch, &name, NOW)?;
-    store.works.lock().map_err(|_| "lock")?[0].phase = WorkPhase::Done;
+    end_work(&store, (0, phase), ended_on)?;
+    Ok((remote, store, config, source))
+}
+
+/// The works the store holds, as (name, phase) pairs.
+fn kept(store: &FakeStore) -> Result<Vec<(String, WorkPhase)>, Box<dyn std::error::Error>> {
+    let works = store.works.lock().map_err(|_| "lock")?;
+    Ok(works
+        .iter()
+        .map(|work| (work.name.to_string(), work.phase))
+        .collect())
+}
+
+#[test]
+fn a_dropped_work_is_not_fetched_again_and_keeps_its_name() -> TestResult {
+    let (remote, store, config, mut source) = ended_fixture(WorkPhase::Dropped, Some("1"))?;
     let report = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
     assert_eq!((report.followed, report.fetched), (0, 0));
     assert_eq!(remote.fetches.load(Ordering::SeqCst), 0);
+    assert_eq!(
+        kept(&store)?.len(),
+        1,
+        "a dropped name never starts a new work"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_done_work_whose_branch_comes_back_with_the_tip_it_ended_on_is_the_same_history() -> TestResult
+{
+    let (remote, store, config, mut source) = ended_fixture(WorkPhase::Done, Some("1"))?;
+    let report = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(report.fetched, 0);
+    assert_eq!(remote.fetches.load(Ordering::SeqCst), 0);
+    assert_eq!(kept(&store)?, [("agent/a".to_owned(), WorkPhase::Done)]);
+    Ok(())
+}
+
+#[test]
+fn a_done_work_whose_branch_comes_back_with_another_tip_is_a_new_work() -> TestResult {
+    for ended_on in [Some("9"), None] {
+        let (remote, store, config, mut source) = ended_fixture(WorkPhase::Done, ended_on)?;
+        let report = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+        assert_eq!(report.fetched, 1, "ended on {ended_on:?}");
+        assert_eq!(
+            kept(&store)?,
+            [
+                ("agent/a".to_owned(), WorkPhase::Done),
+                ("agent/a".to_owned(), WorkPhase::Work)
+            ]
+        );
+        let again = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+        assert_eq!(
+            again.fetched, 0,
+            "the tip is fetched once, and no third work starts"
+        );
+        assert_eq!(kept(&store)?.len(), 2);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_name_finds_the_running_work_and_otherwise_the_newest() -> TestResult {
+    let store = FakeStore::default();
+    let name = WorkName::new("agent/a")?;
+    let first = store.follow_work(PROJECT, WorkKind::Branch, &name, NOW)?;
+    end_work(&store, (0, WorkPhase::Done), None)?;
+    let second = store.renew_work(PROJECT, WorkKind::Branch, &name, NOW)?;
+    assert_ne!(first.id, second.id);
+    let found = store.follow_work(PROJECT, WorkKind::Branch, &name, NOW)?;
+    assert_eq!(found.id, second.id, "the running work wins");
+    end_work(&store, (1, WorkPhase::Dropped), None)?;
+    let found = store.follow_work(PROJECT, WorkKind::Branch, &name, NOW)?;
+    assert_eq!(found.id, second.id, "no running work: the newest one");
+    let again = store.renew_work(PROJECT, WorkKind::Branch, &name, NOW)?;
+    assert_eq!(again.id, second.id, "a dropped work is not renewed");
+    Ok(())
+}
+
+#[test]
+fn ending_a_work_keeps_the_tip_it_ended_on() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1"), ("agent/b", "2")]);
+    let (store, config, mut source) = started(&remote)?;
+    serve(&remote, &[("agent/b", "2")])?;
+    poll(&mut source, (&remote, &store), &config)?;
+    poll(&mut source, (&remote, &store), &config)?;
+    let works = store.works.lock().map_err(|_| "lock")?;
+    let ended = works.iter().find(|work| work.name.as_str() == "agent/a");
+    assert_eq!(
+        ended.and_then(|work| work.end_commit.as_ref().map(CommitHash::as_str)),
+        Some("1")
+    );
+    Ok(())
+}
+
+#[test]
+fn after_a_restart_the_newest_state_that_is_not_the_fork_state_is_the_tip_it_ended_on() -> TestResult
+{
+    let remote = FakeRemote::serving(&[("agent/a", "1")]);
+    let (store, config, _) = started(&remote)?;
+    store.works.lock().map_err(|_| "lock")?[0].fork_commit = Some(CommitHash::new("f0")?);
+    store.states.lock().map_err(|_| "lock")?.extend([
+        state_at(3, "f0")?,
+        state_at(2, "aa")?,
+        state_at(1, "bb")?,
+    ]);
+    let mut restarted = WorkSource::new(&config);
+    serve(&remote, &[("agent/b", "2")])?;
+    poll(&mut restarted, (&remote, &store), &config)?;
+    poll(&mut restarted, (&remote, &store), &config)?;
+    let works = store.works.lock().map_err(|_| "lock")?;
+    let tip = works[0].end_commit.as_ref().map(CommitHash::as_str);
+    assert_eq!(tip, Some("aa"));
     Ok(())
 }
 

@@ -143,6 +143,8 @@ pub struct Work {
     pub updated: Timestamp,
     /// When it ended (merged or dropped).
     pub ended: Option<Timestamp>,
+    /// The tip of the branch it ended on, if it is known (ADR 0315, addendum on reused names).
+    pub end_commit: Option<CommitHash>,
 }
 
 /// The task text is untrusted text of an agent or a person: it never reaches a log through

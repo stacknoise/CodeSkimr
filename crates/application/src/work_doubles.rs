@@ -44,12 +44,38 @@ pub(crate) fn state_at(snapshot: u64, commit: &str) -> Result<ScanEntry, CodedEr
     })
 }
 
-impl WorkStore for FakeStore {
-    fn follow_work(
+impl FakeStore {
+    /// The running work of the name, else the newest one.
+    fn newest(&self, name: &WorkName) -> Result<Option<Work>, CodedError> {
+        let works = self
+            .works
+            .lock()
+            .map_err(|_| CodedError::new(ErrorCode::WorkNotFound))?;
+        Ok(works
+            .iter()
+            .filter(|work| &work.name == name)
+            .max_by_key(|work| (!work.phase.is_ended(), work.id))
+            .cloned())
+    }
+
+    /// Changes the work with this id.
+    fn edit(&self, id: WorkId, change: impl FnOnce(&mut Work)) -> Result<(), CodedError> {
+        let mut works = self
+            .works
+            .lock()
+            .map_err(|_| CodedError::new(ErrorCode::WorkNotFound))?;
+        let work = works
+            .iter_mut()
+            .find(|work| work.id == id)
+            .ok_or_else(|| CodedError::new(ErrorCode::WorkNotFound))?;
+        change(work);
+        Ok(())
+    }
+
+    /// Adds a work in the phase `Work`.
+    fn add(
         &self,
-        project: ProjectId,
-        kind: WorkKind,
-        name: &WorkName,
+        (project, kind, name): (ProjectId, WorkKind, &WorkName),
         now: Timestamp,
     ) -> Result<Work, CodedError> {
         self.writes.fetch_add(1, Ordering::SeqCst);
@@ -57,9 +83,6 @@ impl WorkStore for FakeStore {
             .works
             .lock()
             .map_err(|_| CodedError::new(ErrorCode::WorkNotFound))?;
-        if let Some(found) = works.iter().find(|work| &work.name == name) {
-            return Ok(found.clone());
-        }
         let id = WorkId::new(u64::try_from(works.len()).unwrap_or_default() + 1);
         let work = Work {
             id,
@@ -72,9 +95,49 @@ impl WorkStore for FakeStore {
             created: now,
             updated: now,
             ended: None,
+            end_commit: None,
         };
         works.push(work.clone());
         Ok(work)
+    }
+}
+
+impl WorkStore for FakeStore {
+    fn follow_work(
+        &self,
+        project: ProjectId,
+        kind: WorkKind,
+        name: &WorkName,
+        now: Timestamp,
+    ) -> Result<Work, CodedError> {
+        self.writes.fetch_add(1, Ordering::SeqCst);
+        match self.newest(name)? {
+            Some(found) => Ok(found),
+            None => self.add((project, kind, name), now),
+        }
+    }
+
+    fn renew_work(
+        &self,
+        project: ProjectId,
+        kind: WorkKind,
+        name: &WorkName,
+        now: Timestamp,
+    ) -> Result<Work, CodedError> {
+        match self.newest(name)? {
+            Some(found) if found.phase != WorkPhase::Done => Ok(found),
+            _ => self.add((project, kind, name), now),
+        }
+    }
+
+    fn set_end_commit(
+        &self,
+        _: ProjectId,
+        id: WorkId,
+        commit: &CommitHash,
+        _: Timestamp,
+    ) -> Result<(), CodedError> {
+        self.edit(id, |work| work.end_commit = Some(commit.clone()))
     }
 
     fn works(&self, _project: ProjectId) -> Result<Vec<Work>, CodedError> {
@@ -101,17 +164,10 @@ impl WorkStore for FakeStore {
         phase: WorkPhase,
         now: Timestamp,
     ) -> Result<(), CodedError> {
-        let mut works = self
-            .works
-            .lock()
-            .map_err(|_| CodedError::new(ErrorCode::WorkNotFound))?;
-        let work = works
-            .iter_mut()
-            .find(|work| work.id == id)
-            .ok_or_else(|| CodedError::new(ErrorCode::WorkNotFound))?;
-        work.phase = phase;
-        work.ended = phase.is_ended().then_some(now);
-        Ok(())
+        self.edit(id, |work| {
+            work.phase = phase;
+            work.ended = phase.is_ended().then_some(now);
+        })
     }
 
     fn set_fork_commit(

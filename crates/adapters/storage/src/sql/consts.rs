@@ -2118,17 +2118,21 @@ pub const WORK_INSERT: &str = "INSERT INTO agent_work (project_id, kind, name, p
     VALUES (?1, ?2, ?3, 'work', ?4, ?4)";
 /// The work of a project by kind and name: project id, kind, name.
 pub const WORK_BY_NAME: &str = "SELECT id, project_id, kind, name, phase, fork_commit, task_text, \
-    task_source, created, updated, ended FROM agent_work WHERE project_id = ?1 AND kind = ?2 AND name = ?3";
+    task_source, created, updated, ended, end_commit FROM agent_work WHERE project_id = ?1 AND kind = ?2 AND name = ?3 \
+    ORDER BY (phase IN ('done', 'dropped')), id DESC LIMIT 1";
 /// One work of a project: project id, work id.
 pub const WORK_BY_ID: &str = "SELECT id, project_id, kind, name, phase, fork_commit, task_text, \
-    task_source, created, updated, ended FROM agent_work WHERE project_id = ?1 AND id = ?2";
+    task_source, created, updated, ended, end_commit FROM agent_work WHERE project_id = ?1 AND id = ?2";
 /// The works of a project, the newest change first: project id.
 pub const WORKS: &str = "SELECT id, project_id, kind, name, phase, fork_commit, task_text, \
-    task_source, created, updated, ended FROM agent_work WHERE project_id = ?1 \
+    task_source, created, updated, ended, end_commit FROM agent_work WHERE project_id = ?1 \
     ORDER BY updated DESC, id DESC";
 /// Sets the phase and the end time of a work: phase, end time or NULL, time, project id, work id.
 pub const WORK_PHASE_SET: &str = "UPDATE agent_work SET phase = ?1, ended = ?2, updated = ?3 \
     WHERE project_id = ?4 AND id = ?5";
+/// Sets the tip a work ended on: commit, time, project id, work id.
+pub const WORK_END_SET: &str = "UPDATE agent_work SET end_commit = ?1, updated = ?2 \
+    WHERE project_id = ?3 AND id = ?4";
 /// Sets the fork point of a work: commit, time, project id, work id.
 pub const WORK_FORK_SET: &str = "UPDATE agent_work SET fork_commit = ?1, updated = ?2 \
     WHERE project_id = ?3 AND id = ?4";

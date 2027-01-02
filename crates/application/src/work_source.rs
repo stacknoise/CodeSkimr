@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    BranchPattern, ProjectId, Timestamp, Work, WorkId, WorkKind, WorkName, WorkPhase,
+    BranchPattern, CommitHash, ProjectId, Timestamp, Work, WorkId, WorkKind, WorkName, WorkPhase,
 };
 
 use crate::cancel::CancelToken;
@@ -177,9 +177,12 @@ impl WorkSource {
             .remote
             .list_tips(project, pattern, list_limits(config), cancel)?;
         let known = ports.store.works(project)?;
+        // A work that a person dropped stays dropped, so its name is not followed again. The name of
+        // a work that is done may come back: `follow` decides by the tip whether it is a new work.
         let ended: HashSet<&WorkName> = known
             .iter()
-            .filter(|work| work.phase.is_ended())
+            .filter(|work| work.phase == WorkPhase::Dropped)
+            .filter(|work| is_newest_of_name(work, &known))
             .map(|work| &work.name)
             .collect();
         let followed: HashSet<&WorkName> = known.iter().map(|work| &work.name).collect();
@@ -229,6 +232,9 @@ impl WorkSource {
                 counted.insert(work.id, misses);
                 continue;
             }
+            if let Some(commit) = self.tip_it_ended_on(ports.store, project, work)? {
+                ports.store.set_end_commit(project, work.id, &commit, now)?;
+            }
             ports
                 .store
                 .set_phase(project, work.id, WorkPhase::Done, now)?;
@@ -240,6 +246,24 @@ impl WorkSource {
         Ok(ended)
     }
 
+    /// The tip a work ended on: the tip this poller fetched last, or, if the program started since,
+    /// the newest state of the work that is not its fork state; `None` if neither is known.
+    fn tip_it_ended_on(
+        &self,
+        store: &dyn WorkStore,
+        project: ProjectId,
+        work: &Work,
+    ) -> Result<Option<CommitHash>, CodedError> {
+        if let Some(seen) = self.seen.get(&work.id) {
+            return Ok(CommitHash::new(seen.clone()).ok());
+        }
+        Ok(store
+            .work_scans(project, work.id)?
+            .into_iter()
+            .filter_map(|entry| entry.commit)
+            .find(|commit| Some(commit) != work.fork_commit.as_ref()))
+    }
+
     /// Follows the branch and fetches its tip if it moved; the work if it was fetched.
     fn follow(
         &mut self,
@@ -248,9 +272,15 @@ impl WorkSource {
         config: &WorkConfig,
         tip: &RemoteTip,
     ) -> Result<Option<WorkId>, CodedError> {
-        let work = ports
+        let mut work = ports
             .store
             .follow_work(project, WorkKind::Branch, &tip.name, now)?;
+        // A branch that came back after its work was done with another tip is a new work.
+        if work.phase == WorkPhase::Done && !ended_on(&work, tip) {
+            work = ports
+                .store
+                .renew_work(project, WorkKind::Branch, &tip.name, now)?;
+        }
         let unchanged = self.seen.get(&work.id) == Some(&tip.commit);
         let refused = self.refused.get(&work.id) == Some(&tip.commit);
         if work.phase.is_ended() || unchanged || refused {
@@ -273,6 +303,21 @@ impl WorkSource {
         self.seen.insert(work.id, tip.commit.clone());
         Ok(Some(work.id))
     }
+}
+
+/// Whether the work is the newest one of its name (the highest id).
+fn is_newest_of_name(work: &Work, known: &[Work]) -> bool {
+    known
+        .iter()
+        .filter(|other| other.name == work.name && other.kind == work.kind)
+        .all(|other| other.id <= work.id)
+}
+
+/// Whether the work ended on this tip.
+fn ended_on(work: &Work, tip: &RemoteTip) -> bool {
+    work.end_commit
+        .as_ref()
+        .is_some_and(|commit| commit.as_str() == tip.commit)
 }
 
 /// Whether a failure belongs to one branch alone, so the poll goes on with the others.
