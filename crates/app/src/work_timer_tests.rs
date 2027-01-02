@@ -412,6 +412,7 @@ fn a_work_is_asked_for_its_fork_point_until_it_has_the_real_one() -> TestResult 
     let round = round_of(&fixture, &pattern, &gate);
     let remote = Counting(Arc::clone(&fixture.world.asked));
     round.set_fork_points(
+        &mut idle_slot(&fixture),
         std::slice::from_ref(&tip),
         (project, &remote),
         &CancelToken::new(),
@@ -426,6 +427,7 @@ fn a_work_is_asked_for_its_fork_point_until_it_has_the_real_one() -> TestResult 
         "the remote said that it is an approximation"
     );
     round.set_fork_points(
+        &mut idle_slot(&fixture),
         std::slice::from_ref(&tip),
         (project, &remote),
         &CancelToken::new(),
@@ -435,11 +437,44 @@ fn a_work_is_asked_for_its_fork_point_until_it_has_the_real_one() -> TestResult 
         !fixture.store.fork_approximate(project, tip.work)?,
         "the second answer is the real fork point"
     );
-    round.set_fork_points(&[tip], (project, &remote), &CancelToken::new());
+    round.set_fork_points(
+        &mut idle_slot(&fixture),
+        &[tip],
+        (project, &remote),
+        &CancelToken::new(),
+    );
     assert_eq!(
         asked(&fixture),
         2,
         "a work that has its real fork point is not asked again"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_replaced_fork_point_gets_all_its_attempts_to_be_read_again() -> TestResult {
+    let fixture = fixture(true)?;
+    let (project, tip) = followed_tip(&fixture)?;
+    let pattern = BranchPattern::new("claude/*")?;
+    let gate = PollGate::new(2);
+    let round = round_of(&fixture, &pattern, &gate);
+    let remote = Counting(Arc::clone(&fixture.world.asked));
+    let mut slot = idle_slot(&fixture);
+    let fork = |slot: &mut Slot| {
+        round.set_fork_points(
+            slot,
+            std::slice::from_ref(&tip),
+            (project, &remote),
+            &CancelToken::new(),
+        );
+    };
+    fork(&mut slot);
+    slot.fork_tries
+        .insert(tip.work, crate::consts::WORK_SCAN_ATTEMPTS);
+    fork(&mut slot);
+    assert!(
+        !slot.fork_tries.contains_key(&tip.work),
+        "the real fork point is a new state to read"
     );
     Ok(())
 }

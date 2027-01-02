@@ -228,10 +228,11 @@ impl Round<'_> {
     }
 
     /// Keeps the fork point of a work and whether it is an approximation. A failure is logged; the
-    /// work is asked again at its next tip unless its commit was kept together with the mark. The
+    /// work is asked again at its next tip unless its commit was kept together with the mark. It
+    /// answers whether everything was kept. The
     /// order keeps a failure harmless: an approximation is marked before its commit is kept, a real
     /// fork point is kept before the mark goes, so no commit is left that looks real and is not.
-    fn save_fork_point(&self, project: ProjectId, work: WorkId, point: &ForkPoint) {
+    fn save_fork_point(&self, project: ProjectId, work: WorkId, point: &ForkPoint) -> bool {
         let mark = || {
             self.signals
                 .set_fork_approximate(project, work, point.approximate)
@@ -245,9 +246,10 @@ impl Round<'_> {
         } else {
             keep().and_then(|()| mark())
         };
-        if let Err(error) = saved {
+        if let Err(error) = &saved {
             tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
         }
+        saved.is_ok()
     }
 
     /// Gives each work of the fetched tips that has no fork point yet its fork point. A work
@@ -257,6 +259,7 @@ impl Round<'_> {
     /// the retention of its states lets it age out.
     fn set_fork_points(
         &self,
+        slot: &mut Slot,
         tips: &[FetchedTip],
         (project, remote): (ProjectId, &dyn WorkRemote),
         cancel: &CancelToken,
@@ -277,7 +280,11 @@ impl Round<'_> {
             match found {
                 // A fork point that is still an approximation is left as it is.
                 Ok(Some(point)) if !(improving && point.approximate) => {
-                    self.save_fork_point(project, tip.work, &point);
+                    let saved = self.save_fork_point(project, tip.work, &point);
+                    if improving && saved {
+                        // The new fork state has not failed yet: it gets all its attempts.
+                        slot.fork_tries.remove(&tip.work);
+                    }
                 }
                 _ => {}
             }
@@ -433,7 +440,7 @@ impl Round<'_> {
                 let fresh = report.map(|report| report.tips).unwrap_or_default();
                 self.read_states(slot, (project, &fresh), cancel);
                 self.sweep_ended(slot, (project, &*remote), cancel);
-                self.set_fork_points(&fresh, (project, &*remote), cancel);
+                self.set_fork_points(slot, &fresh, (project, &*remote), cancel);
                 self.read_fork_states(slot, &fresh, (project, cancel));
                 self.refresh_notables(slot, project, cancel);
             }
