@@ -1,10 +1,10 @@
-import { createSignal, For, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedTable } from "../../shared/table/SortedTable";
-import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
@@ -13,6 +13,8 @@ import { Select } from "../../shared/ui/Select";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { TextInput } from "../../shared/ui/TextInput";
 import { Figure } from "../change/Figure";
+import { readReviewLevels, resetReview as resetChangeReview } from "../change/review";
+import { ReviewWork } from "../change/ReviewWork";
 import parts from "../change/Parts.module.css";
 import { donePercent, itemKey } from "../change/reviewRows";
 import { FRESHNESS_PILL, ITEM_STATE } from "../change/reviewConsts";
@@ -27,12 +29,14 @@ import {
   REVIEW_TABLE_KEY,
   SORT_KEY,
 } from "./consts";
+import { activeProject } from "../../shared/project/active";
 import { openWork } from "./page";
 import {
   actionFailed,
   copyShown,
   hideCopy,
   loadCopy,
+  noteChange,
   objectTo,
   tick,
   withdrawFrom,
@@ -269,13 +273,32 @@ function CopyText() {
 
 /** The review: figures, items, and the text for an agent. */
 function Ready(props: { review: ReviewAnswer }) {
+  const [working, setWorking] = createSignal(false);
+  const project = () => activeProject() ?? 0;
+  // The working mode reads the levels of the symbols (the reasons of their place in the queue);
+  // what it keeps in the store of the view "Review" of the changes is forgotten when it goes.
+  createEffect(() => {
+    if (working()) {
+      readReviewLevels(project(), props.review.id);
+    }
+  });
+  onCleanup(resetChangeReview);
   return (
     <>
       <Figures review={props.review} />
       <Show when={actionFailed()}>
         <p role="alert">{t(I18N_KEYS.WORK_REVIEW_ACTION_FAILED)}</p>
       </Show>
-      <Items review={props.review} />
+      <BareButton onClick={() => setWorking(!working())}>
+        {t(working() ? I18N_KEYS.CHANGE_REVIEW_MODE_OVERVIEW : I18N_KEYS.CHANGE_REVIEW_MODE_WORK)}
+      </BareButton>
+      <Show when={working()} fallback={<Items review={props.review} />}>
+        <ReviewWork
+          project={project()}
+          review={props.review}
+          onChanged={(done) => void noteChange(done)}
+        />
+      </Show>
       <div class={own.copy}>
         <Button onClick={() => void loadCopy()}>{t(I18N_KEYS.WORK_REVIEW_COPY_SHOW)}</Button>
       </div>
