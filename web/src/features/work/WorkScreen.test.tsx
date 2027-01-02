@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeProject, openProject } from "../../shared/project/active";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
-import { resetWorks } from "./store";
+import { loadWorks, resetWorks, workEnabled, workFailure } from "./store";
 import { WorkScreen } from "./WorkScreen";
 
 useServerSession();
@@ -56,5 +56,31 @@ describe("dropping a work", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Drop" }));
     await waitFor(() => expect(callsOf("work.drop")).toEqual([{ project: 1, work: 5 }]));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("a failed read of the list", () => {
+  it("keeps the last good list and the rail item and shows the failure", async () => {
+    serveList();
+    render(() => <WorkScreen />);
+    expect(await screen.findByText("agent/example")).toBeTruthy();
+    serve({ "work.list": () => answer({ code: "API-201" }, 500) });
+    await loadWorks();
+    expect(screen.getByText("agent/example")).toBeTruthy();
+    expect(workEnabled()).toBe(true);
+    expect(workFailure()).not.toBeNull();
+    serveList();
+    await loadWorks();
+    expect(workFailure()).toBeNull();
+  });
+
+  it("shows no list of another project after a failed read", async () => {
+    serveList();
+    render(() => <WorkScreen />);
+    expect(await screen.findByText("agent/example")).toBeTruthy();
+    serve({ "work.list": () => answer({ code: "API-201" }, 500) });
+    openProject(2);
+    await loadWorks();
+    expect(workEnabled()).toBe(false);
   });
 });
