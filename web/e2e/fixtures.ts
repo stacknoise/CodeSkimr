@@ -145,7 +145,9 @@ function extendedBy(withWork: boolean) {
     freshInstallation: [
       async ({ harness }, use, testInfo) => {
         await harness.resetPreferences();
-        if (startsClean(testInfo.file)) {
+        // A test of the work in progress adds its project and follows its branches itself, so it
+        // never finds the project or the switch of the test before it on the server of the worker.
+        if (withWork || startsClean(testInfo.file)) {
           await harness.wipeProjects();
         }
         lastSpecFile = testInfo.file;
