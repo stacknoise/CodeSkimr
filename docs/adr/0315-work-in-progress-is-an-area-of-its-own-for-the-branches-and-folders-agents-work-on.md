@@ -95,6 +95,18 @@ A work has a phase (plan, work, review, done; "dropped" for a branch that is del
 - Invisible format characters (zero width, direction marks and overrides, soft hyphen, byte order mark) are removed from the free text and refuse an entry line, like control characters.
 - `work.task` needs the right `read_source` (it hands out text of the branch); the types that carry the text show only counts in `Debug`.
 
+## Addendum (reuse of a branch name), accepted
+
+Status of this addendum: accepted. The product owner chose on 2 January 2027 that a returning branch name is a new work (answer "yes, a new work" to the question in issue 2576).
+
+A branch name can come back after its work ended: the branch was merged and deleted, and an agent starts a new branch with the same name. Migration 0078 keeps one row per `(project_id, kind, name)`, so the poller cannot follow that branch; the new tip is ignored.
+
+- **Rule.** If the branch of a work disappeared and the poller ended the work as `done` (the listing missed it in several polls in a row, as for any ended work), the same name with a tip that is not the tip the work ended on is a new work with its own review. The old work stays in the history. A work that a person dropped stays dropped: its name is never followed again, also if the branch disappears later and comes back; that is plain logic of the timer, the index below protects only running works.
+- **The tip the work ended on** is kept in a new nullable column `agent_work.end_commit`, which migration 0080 adds. The poller sets it when it ends a work as `done`: the tip it fetched last, or, after a restart of the program, the newest state of the work that is not the fork state; `NULL` if it knows none (works that ended before this migration). The retention of the states does not matter then, because the tip is not read from the states later. A reappearing branch with `end_commit` `NULL` counts as a new work.
+- **Schema.** Migration 0080 adds `end_commit` and replaces the unique index `agent_work_by_name` by a partial unique index over the works that are running (`WHERE phase NOT IN ('done', 'dropped')`), plus a plain index of the same columns for the lookups. Refs are per work id already (`refs/codeskimr/work/<id>/`).
+- **Lookups by name** take the running work of that name, or the newest one when none is running. Only the poller looks a work up by name; `submit_plan` and `get_work_feedback` act on running works only, and `work.drop` (by id) changes nothing on a work that has ended.
+- **Same tip again** gives no new work; a reappearing branch with the tip it ended on is the same history.
+
 ## Security review
 
 Canary and attack tests that the work packages must bring: a branch name with a leading `-`, `..`, a control character or a very long name is refused; a task file with an instruction aimed at the agent or at an AI prompt is shown only as text; a pattern that matches thousands of refs stays under `work.max_branches`; a remote that offers more than `work.max_refs` refs or `work.max_ref_list_bytes` bytes fails the poll and is polled again only with the backoff; on a machine without isolation a work state gets level 1 only and no indexer starts; the text to copy for an objection with a hostile symbol name stays inside its quote and under `work.copy_chars`; a task file over `work.task_file_bytes` is not read; a folder source inside the data folder, behind a link or outside `work.folder_roots` is refused; a branch tree with a link, a submodule or a `.gitattributes` filter writes nothing outside the work folder (the tests of ADR 0305 run on work states too); a work state never changes the newest snapshot, trends or retention of the project.
