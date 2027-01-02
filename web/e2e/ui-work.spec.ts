@@ -55,18 +55,25 @@ async function openWork(page: Page): Promise<void> {
   await row.click();
 }
 
+/** Adds the project of the test remote, lets the remote grow the `branches` and opens the project. */
+async function addProjectWith(page: Page, harness: Harness, branches: string[]): Promise<void> {
+  const { copy } = keepLaunchFile(await harness.launchFile());
+  await page.goto(`file://${copy}`);
+  await submitFolder(page, harness.remoteUrl ?? "");
+  await expect(page.getByText(PROJECT).first()).toBeVisible({ timeout: POLL_MS });
+  for (const branch of branches) {
+    await harness.remote(`remote_branch ${branch}`);
+  }
+  await page
+    .getByText(PROJECT)
+    .first()
+    .click({ position: { x: 4, y: 4 } });
+}
+
 test.describe("work in progress", () => {
   test("from following a branch to dropping it", async ({ page, harness, request }) => {
     test.setTimeout(POLL_MS * 3);
-    const { copy } = keepLaunchFile(await harness.launchFile());
-    await page.goto(`file://${copy}`);
-    await submitFolder(page, harness.remoteUrl ?? "");
-    await expect(page.getByText(PROJECT).first()).toBeVisible({ timeout: POLL_MS });
-    await harness.remote(`remote_branch ${BRANCH}`);
-    await page
-      .getByText(PROJECT)
-      .first()
-      .click({ position: { x: 4, y: 4 } });
+    await addProjectWith(page, harness, [BRANCH]);
     await openWork(page);
 
     await page.getByRole("tab", { name: "Task" }).click();
@@ -114,16 +121,7 @@ test.describe("work in progress", () => {
     harness,
   }) => {
     test.setTimeout(POLL_MS * 3);
-    const { copy } = keepLaunchFile(await harness.launchFile());
-    await page.goto(`file://${copy}`);
-    await submitFolder(page, harness.remoteUrl ?? "");
-    await expect(page.getByText(PROJECT).first()).toBeVisible({ timeout: POLL_MS });
-    await harness.remote(`remote_branch ${FIRST_COUNTED}`);
-    await harness.remote(`remote_branch ${SECOND_COUNTED}`);
-    await page
-      .getByText(PROJECT)
-      .first()
-      .click({ position: { x: 4, y: 4 } });
+    await addProjectWith(page, harness, [FIRST_COUNTED, SECOND_COUNTED]);
     await page.getByRole("link", { name: "Work in progress" }).click();
     await page.getByRole("button", { name: "Follow branches" }).click();
     for (const name of [FIRST_COUNTED, SECOND_COUNTED]) {
