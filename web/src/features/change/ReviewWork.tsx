@@ -1,4 +1,13 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  type JSX,
+  on,
+  onCleanup,
+  Show,
+} from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
@@ -139,6 +148,22 @@ function Queue(props: { walk: Walk }) {
   );
 }
 
+/** What a screen adds for the symbol at the position; it starts afresh for another symbol. */
+function Extra(props: {
+  extra: ((item: ReviewItem) => JSX.Element) | undefined;
+  item: ReviewItem;
+}) {
+  return (
+    <Show when={props.extra}>
+      {(extra) => (
+        <Show when={props.item} keyed>
+          {(item) => extra()(item)}
+        </Show>
+      )}
+    </Show>
+  );
+}
+
 /** The symbol at the position with the reasons for its place, and what can be done with it. */
 function Detail(props: {
   project: number;
@@ -147,6 +172,7 @@ function Detail(props: {
   walk: Walk;
   onCheck: () => void;
   onLater: () => void;
+  extra: ((item: ReviewItem) => JSX.Element) | undefined;
 }) {
   return (
     <section class={styles.detail} aria-live="polite">
@@ -162,6 +188,7 @@ function Detail(props: {
       <span class={styles.symbol}>{props.item.name}</span>
       <Why level={levelOf(props.item)} />
       <ReviewCode project={props.project} review={props.review} item={props.item} />
+      <Extra extra={props.extra} item={props.item} />
       <div class={styles.actions}>
         <PrimaryButton disabled={reviewBusy()} onClick={props.onCheck}>
           {t(I18N_KEYS.CHANGE_REVIEW_WORK_NEXT)}
@@ -183,6 +210,8 @@ interface WorkProps {
   /** Called after an item was set, with whether it worked, for a screen that holds the review
    * itself. */
   onChanged?: (done: boolean) => void;
+  /** More for the symbol at the position, shown under its code (the objection of a work). */
+  extra?: (item: ReviewItem) => JSX.Element;
 }
 
 /** What the buttons and the keys do with the symbol at the position. */
@@ -239,6 +268,7 @@ export function ReviewWork(props: WorkProps) {
             walk={walk}
             onCheck={moves.check}
             onLater={() => void moves.later(item())}
+            extra={props.extra}
           />
         </div>
       )}

@@ -249,6 +249,20 @@ describe("the tab Review of the page of a work", () => {
     expect(callsOf("review.set_state")[0]).toMatchObject({ review: 3, state: "checked" });
   });
 
+  it("objects to the symbol of the working mode with a kind and a reason", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Object" }));
+    fireEvent.input(screen.getByLabelText("Reason"), { target: { value: "No test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save objection" }));
+    await waitFor(() => expect(callsOf("review.object").length).toBe(1));
+    expect(callsOf("review.object")[0]).toMatchObject({
+      review: 3,
+      name: "Shop.Cart.Pay",
+      reason: "No test",
+    });
+  });
+
   it("tells when a tick in the working mode failed", async () => {
     await openReviewTab(REVIEW_ANSWER);
     serve({
