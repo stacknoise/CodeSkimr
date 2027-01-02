@@ -46,6 +46,7 @@ export async function loadWorks(): Promise<void> {
     if (project === activeProject()) {
       if (listed !== project) {
         setList(null);
+        listed = null;
       }
       setFailure({ code: error instanceof ApiError ? error.code : null });
     }
