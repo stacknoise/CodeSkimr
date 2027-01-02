@@ -18,6 +18,13 @@ async function openWorkingMode() {
   await screen.findByText("Breaks a layer rule");
 }
 
+/** Renders the review and opens its working mode, once the queue shows its first group. */
+async function openGroupedQueue() {
+  render(() => <ReviewTab project={1} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+  await screen.findByRole("heading", { name: "Look at first" });
+}
+
 describe("the levels and the working mode of the view Review", () => {
   it("shows the level of each item in the list and the progress per level", async () => {
     serveWithLevels();
@@ -78,9 +85,7 @@ describe("the levels and the working mode of the view Review", () => {
       { ...OTHER, objection: { kind: "missing_test", reason: "No test", improved: false } },
       ITEM,
     ]);
-    render(() => <ReviewTab project={1} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
-    await screen.findByRole("heading", { name: "Look at first" });
+    await openGroupedQueue();
     const headings = screen.getAllByRole("heading", { level: 3 }).map((each) => each.textContent);
     expect(headings.indexOf("Look at first")).toBeLessThan(
       headings.indexOf("Objected, waits for the agent"),
@@ -95,9 +100,7 @@ describe("the levels and the working mode of the view Review", () => {
       { ...ITEM, item: "file", name: "src/cart.ts", kind: null },
       ITEM,
     ]);
-    render(() => <ReviewTab project={1} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
-    await screen.findByRole("heading", { name: "Look at first" });
+    await openGroupedQueue();
     const queue = within(screen.getByRole("list", { name: "Queue of the review" }));
     const names = queue.getAllByRole("button").map((each) => each.textContent ?? "");
     expect(names.findIndex((each) => each.includes("Shop.Cart.Pay"))).toBe(0);
