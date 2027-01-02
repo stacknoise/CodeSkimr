@@ -5,7 +5,7 @@ use std::num::NonZeroU32;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::WorkSignals;
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::ProjectId;
+use codeskimr_domain::{ProjectId, WorkId};
 use codeskimr_storage::SqliteStore;
 
 use super::follows;
@@ -50,6 +50,10 @@ impl WorkSignals for Unreadable {
         _: codeskimr_domain::WorkId,
         _: &codeskimr_domain::CommitHash,
     ) -> Result<(), CodedError> {
+        failure()
+    }
+
+    fn forget_marks(&self, _: ProjectId, _: WorkId) -> Result<(), CodedError> {
         failure()
     }
 

@@ -340,12 +340,27 @@ impl Round<'_> {
             return;
         };
         for work in works.iter().filter(|work| work.phase.is_ended()) {
+            self.forget_marks_after(project, work, horizon);
             slot.waiting.retain(|tip| tip.work != work.id);
             if !slot.forgotten.contains(&work.id)
                 && remote.forget_work(project, work.id, cancel).is_ok()
             {
                 slot.forgotten.insert(work.id);
             }
+        }
+    }
+
+    /// Deletes the marks of a work (seen state, what stands out) once its states are hidden: they
+    /// end with the states they belong to. Two small deletes a round, nothing when none is there.
+    fn forget_marks_after(
+        &self,
+        project: ProjectId,
+        work: &codeskimr_domain::Work,
+        horizon: Timestamp,
+    ) {
+        let expired = work.ended.is_some_and(|ended| ended.0 < horizon.0);
+        if expired && let Err(error) = self.signals.forget_marks(project, work.id) {
+            tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
         }
     }
 

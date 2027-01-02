@@ -12,7 +12,8 @@ use rusqlite::{OptionalExtension, params};
 use super::SqliteStore;
 use super::consts::{
     INSTRUCTION_KEY_AGENT_WRITE, INSTRUCTION_KEY_ARCHITECTURE_WRITE, INSTRUCTION_KEY_EXPLAIN_WRITE,
-    INSTRUCTION_STATE_DELETE_PROJECT, INSTRUCTION_STATE_GET, INSTRUCTION_STATE_SET,
+    INSTRUCTION_STATE_DELETE, INSTRUCTION_STATE_DELETE_PROJECT, INSTRUCTION_STATE_GET,
+    INSTRUCTION_STATE_SET,
 };
 use super::registry::Registry;
 use crate::codec::column_int;
@@ -45,6 +46,15 @@ impl Registry {
         self.conn().execute(
             INSTRUCTION_STATE_SET,
             params![column_int(project.get())?, key, label],
+        )?;
+        Ok(())
+    }
+
+    /// Removes the value stored under `key` for the project; nothing happens if there is none.
+    pub(super) fn delete_state(&self, project: ProjectId, key: &str) -> StorageResult<()> {
+        self.conn().execute(
+            INSTRUCTION_STATE_DELETE,
+            params![column_int(project.get())?, key],
         )?;
         Ok(())
     }

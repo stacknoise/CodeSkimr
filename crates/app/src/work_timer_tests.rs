@@ -317,16 +317,23 @@ fn a_new_source_forgets_the_stop_and_the_request_of_an_earlier_run() -> TestResu
     })
 }
 
+/// Follows the branch `name` of the project in the fixture.
+fn follow_branch(
+    fixture: &Fixture,
+    project: ProjectId,
+    name: &str,
+) -> Result<codeskimr_domain::Work, Box<dyn std::error::Error>> {
+    let name = WorkName::new(name)?;
+    Ok(fixture
+        .store
+        .follow_work(project, WorkKind::Branch, &name, Timestamp(1))?)
+}
+
 #[test]
 fn the_refs_of_an_ended_work_are_removed_once() -> TestResult {
     let fixture = fixture(true)?;
     let project = fixture.world.projects[0].0;
-    let follow = |name: &str| -> Result<_, Box<dyn std::error::Error>> {
-        let name = WorkName::new(name)?;
-        Ok(fixture
-            .store
-            .follow_work(project, WorkKind::Branch, &name, Timestamp(1))?)
-    };
+    let follow = |name: &str| follow_branch(&fixture, project, name);
     let ended = follow("claude/ended")?;
     fixture
         .store
@@ -337,6 +344,25 @@ fn the_refs_of_an_ended_work_are_removed_once() -> TestResult {
     let later = start + Duration::from_secs(u64::from(fixture.config.poll_seconds));
     run_at(&fixture, &mut slots, &gate, later)?;
     assert_eq!(asked(&fixture), 3, "only the listing again");
+    Ok(())
+}
+
+#[test]
+fn the_marks_of_an_ended_work_go_with_its_states_and_the_others_stay() -> TestResult {
+    let fixture = fixture(true)?;
+    let project = fixture.world.projects[0].0;
+    let follow = |name: &str| follow_branch(&fixture, project, name);
+    let (ended, running) = (follow("claude/ended")?, follow("claude/running")?);
+    fixture
+        .store
+        .set_phase(project, ended.id, WorkPhase::Done, Timestamp(2))?;
+    let seen = CommitHash::new("abc123")?;
+    fixture.store.set_seen_commit(project, ended.id, &seen)?;
+    fixture.store.set_seen_commit(project, running.id, &seen)?;
+    let (gate, mut slots) = (PollGate::new(2), Slots::default());
+    run_at(&fixture, &mut slots, &gate, Instant::now())?;
+    assert_eq!(fixture.store.seen_commit(project, ended.id)?, None);
+    assert_eq!(fixture.store.seen_commit(project, running.id)?, Some(seen));
     Ok(())
 }
 

@@ -167,6 +167,13 @@ pub trait WorkSignals: Send + Sync {
         commit: &CommitHash,
     ) -> Result<(), CodedError>;
 
+    /// Forgets the marks the person and the timer keep for `work`: the state it saw last and what
+    /// stands out in it. The sweep of ended works calls it once the states of the work are gone.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn forget_marks(&self, project: ProjectId, work: WorkId) -> Result<(), CodedError>;
+
     /// Records whether the timer has stopped polling the project.
     ///
     /// # Errors

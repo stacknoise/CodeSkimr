@@ -162,6 +162,10 @@ impl WorkSignals for World {
         Ok(())
     }
 
+    fn forget_marks(&self, _: ProjectId, _: WorkId) -> Result<(), CodedError> {
+        Ok(())
+    }
+
     fn set_stopped(&self, _: ProjectId, _: bool) -> Result<(), CodedError> {
         Ok(())
     }
