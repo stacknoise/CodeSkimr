@@ -412,6 +412,7 @@ fn a_state_needs_its_count_until_one_was_made_or_failed_for_it() -> TestResult {
         commit: commit.clone(),
         high: 0,
         layer_breaks: 0,
+        changed_again: 0,
     };
     assert!(needs_count(None, None, &new), "nothing counted yet");
     assert!(

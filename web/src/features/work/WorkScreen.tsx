@@ -58,7 +58,10 @@ function valueOf(row: WorkRow, column: string): string | number {
     phase: row.phase,
     updated: row.updated,
     review: row.review === null ? NO_REVIEW_RANK : row.review.total - row.review.checked,
-    notable: row.notable === null ? NO_NOTABLE_RANK : row.notable.high + row.notable.layer_breaks,
+    notable:
+      row.notable === null
+        ? NO_NOTABLE_RANK
+        : row.notable.high + row.notable.layer_breaks + row.notable.changed_again,
   };
   return values[column] ?? "";
 }
@@ -108,8 +111,12 @@ function notableText(row: WorkRow): string {
     notable === null
       ? null
       : {
-          values: { high: notable.high, breaks: notable.layer_breaks },
-          empty: notable.high === 0 && notable.layer_breaks === 0,
+          values: {
+            high: notable.high,
+            breaks: notable.layer_breaks,
+            again: notable.changed_again,
+          },
+          empty: notable.high + notable.layer_breaks + notable.changed_again === 0,
         },
   );
 }

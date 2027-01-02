@@ -97,6 +97,7 @@ impl WorkSignals for SqliteStore {
             notable.commit.as_str(),
             &notable.high.to_string(),
             &notable.layer_breaks.to_string(),
+            &notable.changed_again.to_string(),
         ]
         .join(WORK_NOTABLE_SEPARATOR);
         self.registry
@@ -105,16 +106,18 @@ impl WorkSignals for SqliteStore {
     }
 }
 
-/// Reads what `set_notable` wrote: the commit, the high ones and the layer breaks, apart by
+/// Reads what `set_notable` wrote: the commit, the high ones, the layer breaks and the items changed again, apart by
 /// `WORK_NOTABLE_SEPARATOR`; text that does not fit is no value.
 fn parse_notable(text: &str) -> Option<WorkNotable> {
     let mut parts = text.split(WORK_NOTABLE_SEPARATOR);
     let commit = CommitHash::new(parts.next()?).ok()?;
     let high = parts.next()?.parse().ok()?;
     let layer_breaks = parts.next()?.parse().ok()?;
+    let changed_again = parts.next()?.parse().ok()?;
     parts.next().is_none().then_some(WorkNotable {
         commit,
         high,
         layer_breaks,
+        changed_again,
     })
 }

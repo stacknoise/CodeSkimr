@@ -198,8 +198,8 @@ pub trait WorkSignals: Send + Sync {
     ) -> Result<(), CodedError>;
 }
 
-/// What stands out in a state of a work (the column "Notable" of the list): counted once when the
-/// state was scanned, so the list only reads it.
+/// What stands out in a state of a work (the column "Notable" of the list): counted when the state
+/// was scanned, so the list only reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkNotable {
     /// The commit of the state it was counted for.
@@ -208,6 +208,9 @@ pub struct WorkNotable {
     pub high: u32,
     /// How many changed symbols a new layer violation or cycle touches.
     pub layer_breaks: u32,
+    /// How many items of the review of the work were checked and changed again since; 0 while there
+    /// is no review. `high` counts only the symbols that are not checked and current.
+    pub changed_again: u32,
 }
 
 /// Counts what stands out in the newest state of a work. It compares the state with the fork
