@@ -14,7 +14,7 @@ use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::Work;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, WorkNotable, WorkNotables, WorkRemote, WorkScanner, WorkSignals, WorkStore,
+    Clock, ForkPoint, WorkNotable, WorkNotables, WorkRemote, WorkScanner, WorkSignals, WorkStore,
 };
 use codeskimr_application::work_gate::PollGate;
 use codeskimr_application::work_scan::{StateReader, with_waiting};
@@ -227,6 +227,22 @@ impl Round<'_> {
         }
     }
 
+    /// Keeps the fork point of a work and whether it is an approximation. A failure is logged; the
+    /// work is asked again at its next tip, because it has no fork commit yet.
+    fn save_fork_point(&self, project: ProjectId, work: WorkId, point: &ForkPoint) {
+        // The mark comes first: a work with a commit and no mark would never be asked again.
+        let saved = self
+            .signals
+            .set_fork_approximate(project, work, point.approximate)
+            .and_then(|()| {
+                self.store
+                    .set_fork_commit(project, work, &point.commit, self.clock.now())
+            });
+        if let Err(error) = saved {
+            tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+        }
+    }
+
     /// Gives each work of the fetched tips that has no fork point yet its fork point. A work
     /// that cannot be read, or whose fork point cannot be found, is tried again at its next tip.
     fn set_fork_points(
@@ -243,13 +259,8 @@ impl Round<'_> {
                 continue;
             }
             let found = remote.fork_point(project, tip.work, &tip.name, cancel);
-            if let Ok(Some(commit)) = found {
-                let saved =
-                    self.store
-                        .set_fork_commit(project, tip.work, &commit, self.clock.now());
-                if let Err(error) = saved {
-                    tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
-                }
+            if let Ok(Some(point)) = found {
+                self.save_fork_point(project, tip.work, &point);
             }
         }
     }

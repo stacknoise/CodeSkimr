@@ -330,6 +330,8 @@ pub const WORK_KEY_SEEN: &str = "work:seen:";
 /// The start of the key of what stands out in a work, in `instruction_state`; the id of the work
 /// follows. The value is the commit, the count of the high ones and of the layer breaks.
 pub const WORK_KEY_NOTABLE: &str = "work:notable:";
+/// Start of the key that marks a work whose fork point is an approximation; the id follows.
+pub const WORK_KEY_FORK_APPROX: &str = "work:fork-approx:";
 /// Separates the parts of the value of `WORK_KEY_NOTABLE`.
 pub const WORK_NOTABLE_SEPARATOR: &str = ",";
 /// The start of the key of the plan text of a work (ADR 0317); the id of the work follows.

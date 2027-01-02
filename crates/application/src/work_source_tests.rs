@@ -5,14 +5,16 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    BranchPattern, CommitHash, ProjectId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
+    BranchPattern, ProjectId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
 };
 
 use super::{PollPorts, WorkSource};
 use crate::cancel::CancelToken;
 use crate::config::{Config, Work as WorkConfig};
 use crate::error::CodedError;
-use crate::ports::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote, WorkStore};
+use crate::ports::{
+    FetchLimits, FetchTarget, ForkPoint, ListLimits, RemoteTip, WorkRemote, WorkStore,
+};
 use crate::work_doubles::FakeStore;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -81,7 +83,7 @@ impl WorkRemote for FakeRemote {
         _work: WorkId,
         _name: &WorkName,
         _cancel: &CancelToken,
-    ) -> Result<Option<CommitHash>, CodedError> {
+    ) -> Result<Option<ForkPoint>, CodedError> {
         Ok(None)
     }
 

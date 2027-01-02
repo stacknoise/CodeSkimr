@@ -64,6 +64,9 @@ pub struct WorkRow {
     /// What stands out in the newest state, counted by the timer when it was scanned; `None` while
     /// nothing was counted.
     pub notable: Option<NotableState>,
+    /// Whether the fork point of the work is only an approximation: the shallow clone held no
+    /// common commit, so the tip of the project branch stands in for it.
+    pub fork_approximate: bool,
 }
 
 /// What stands out in a work, counted once per state and only read by the list.
@@ -125,7 +128,11 @@ pub struct WorkResumed {
     pub requested: bool,
 }
 
-fn row_of(work: &Work, (review, notable): (Option<ReviewState>, Option<NotableState>)) -> WorkRow {
+fn row_of(
+    work: &Work,
+    (review, notable): (Option<ReviewState>, Option<NotableState>),
+    fork_approximate: bool,
+) -> WorkRow {
     let seconds = |time: Timestamp| time.0;
     WorkRow {
         id: work.id.get(),
@@ -137,6 +144,7 @@ fn row_of(work: &Work, (review, notable): (Option<ReviewState>, Option<NotableSt
         ended: work.ended.map(seconds),
         review,
         notable,
+        fork_approximate,
     }
 }
 
@@ -225,7 +233,14 @@ impl Command for WorkList {
                         .into_iter()
                         .zip(self.ports.notables(project, &works)),
                 )
-                .map(|(work, counts)| row_of(work, counts))
+                .map(|(work, counts)| {
+                    let approximate = self
+                        .ports
+                        .signals
+                        .fork_approximate(project, work.id)
+                        .unwrap_or(false);
+                    row_of(work, counts, approximate)
+                })
                 .collect(),
         })
     }

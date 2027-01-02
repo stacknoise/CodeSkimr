@@ -5920,6 +5920,7 @@ export const I18N_KEYS = {
   WORK_FOLLOW_OFF: "work-follow-off",
   WORK_FOLLOW_OFF_HINT: "work-follow-off-hint",
   WORK_PAGE_BACK: "work-page-back",
+  WORK_PAGE_FORK_APPROXIMATE: "work-page-fork-approximate",
   WORK_PAGE_SUBTITLE: "work-page-subtitle",
   WORK_PAGE_NO_WORK: "work-page-no-work",
   WORK_PAGE_LOADING: "work-page-loading",

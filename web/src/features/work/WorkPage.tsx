@@ -268,6 +268,11 @@ export function WorkPage() {
           )}
         </Show>
         <p class={styles.sub}>{t(I18N_KEYS.WORK_PAGE_SUBTITLE)}</p>
+        <Show when={row()?.fork_approximate}>
+          <p class={styles.sub} role="note">
+            {t(I18N_KEYS.WORK_PAGE_FORK_APPROXIMATE)}
+          </p>
+        </Show>
       </header>
       <Show
         when={openWork() !== null}

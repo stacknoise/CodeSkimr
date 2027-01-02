@@ -7,8 +7,8 @@ use codeskimr_domain::{CommitHash, ProjectId, WorkId};
 
 use super::SqliteStore;
 use super::consts::{
-    WORK_KEY_FOLLOW, WORK_KEY_NOTABLE, WORK_KEY_RESUME, WORK_KEY_SEEN, WORK_KEY_STOPPED,
-    WORK_NOTABLE_SEPARATOR, WORK_SIGNAL_OFF, WORK_SIGNAL_ON,
+    WORK_KEY_FOLLOW, WORK_KEY_FORK_APPROX, WORK_KEY_NOTABLE, WORK_KEY_RESUME, WORK_KEY_SEEN,
+    WORK_KEY_STOPPED, WORK_NOTABLE_SEPARATOR, WORK_SIGNAL_OFF, WORK_SIGNAL_ON,
 };
 
 /// The stored text of a flag.
@@ -72,8 +72,25 @@ impl WorkSignals for SqliteStore {
             .map_err(CodedError::from)
     }
 
+    fn fork_approximate(&self, project: ProjectId, work: WorkId) -> Result<bool, CodedError> {
+        self.signal(project, &format!("{WORK_KEY_FORK_APPROX}{work}"))
+    }
+
+    fn set_fork_approximate(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        approximate: bool,
+    ) -> Result<(), CodedError> {
+        self.set_signal(
+            project,
+            &format!("{WORK_KEY_FORK_APPROX}{work}"),
+            approximate,
+        )
+    }
+
     fn forget_marks(&self, project: ProjectId, work: WorkId) -> Result<(), CodedError> {
-        for start in [WORK_KEY_SEEN, WORK_KEY_NOTABLE] {
+        for start in [WORK_KEY_SEEN, WORK_KEY_NOTABLE, WORK_KEY_FORK_APPROX] {
             self.registry
                 .delete_state(project, &format!("{start}{work}"))
                 .map_err(CodedError::from)?;

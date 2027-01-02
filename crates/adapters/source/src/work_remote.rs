@@ -3,9 +3,9 @@
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CredentialStore, FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote,
+    CredentialStore, FetchLimits, FetchTarget, ForkPoint, ListLimits, RemoteTip, WorkRemote,
 };
-use codeskimr_domain::{BranchPattern, CommitHash, ProjectId, ProjectSource, WorkId, WorkName};
+use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource, WorkId, WorkName};
 
 use crate::fetcher::SourceFetcher;
 use crate::git::WorkListLimits;
@@ -59,7 +59,7 @@ impl<S: CredentialStore + 'static> WorkRemote for GitWorkRemote<'_, S> {
         work: WorkId,
         name: &WorkName,
         cancel: &CancelToken,
-    ) -> Result<Option<CommitHash>, CodedError> {
+    ) -> Result<Option<ForkPoint>, CodedError> {
         self.fetcher
             .work_fork_point(self.source, (work, name.as_str()), cancel)
     }

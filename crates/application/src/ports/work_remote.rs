@@ -5,6 +5,17 @@ use codeskimr_domain::{BranchPattern, CommitHash, ProjectId, WorkId, WorkName};
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
 
+/// The fork point of a work: the commit where it left the branch of the project, and whether that
+/// commit is only an approximation (the shallow clone held no common commit, so the tip of the
+/// project branch stands in).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForkPoint {
+    /// The commit.
+    pub commit: CommitHash,
+    /// Whether the commit is an approximation.
+    pub approximate: bool,
+}
+
 /// A branch of the remote and the commit it points to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteTip {
@@ -72,7 +83,7 @@ pub trait WorkRemote: Send + Sync {
         work: WorkId,
         name: &WorkName,
         cancel: &CancelToken,
-    ) -> Result<Option<CommitHash>, CodedError>;
+    ) -> Result<Option<ForkPoint>, CodedError>;
 
     /// Removes the refs that the fetches of an ended work left behind; nothing if there are none.
     ///

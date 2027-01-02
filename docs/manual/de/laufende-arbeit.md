@@ -64,5 +64,6 @@ Der Branch `claude/add-invoice-export` des Projekts `Shop` steht mit der Phase _
 
 - Verfolgt werden nur Branches der Gegenstelle nach dem Muster `claude/*`; ein Agent auf einem anderen Rechner nicht.
 - Die Zahl der Spalte _Auffällig_ gehört zum neuesten Stand, den der Takt verglichen hat; eine Arbeit wartet auf ihre Runde (höchstens eine Arbeit je Projekt und Runde).
+- Der Abzweigpunkt kann eine Näherung sein: Der Klon des Projekts ist flach, und zeigt er keinen gemeinsamen Commit mit dem Branch, gilt die Spitze des Projektbranches. Die Seite sagt das unter ihrem Titel; hat sich der Projektbranch seither bewegt, zeigt der Vergleich auch Unterschiede, die von ihm kommen.
 - Der Vergleich kennt nur direkte Verwendungen, wie der Rest von CodeSkimr.
 - Auftrag, Plan und Branch-Name sind Text von außen; CodeSkimr zeigt sie und führt sie nie aus und vertraut ihnen nicht.

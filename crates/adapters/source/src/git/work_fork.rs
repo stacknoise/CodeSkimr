@@ -10,6 +10,7 @@ use std::path::Path;
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::ForkPoint;
 use codeskimr_domain::{BranchName, CommitHash, GitUrl, WorkId};
 
 use super::GitCache;
@@ -28,7 +29,7 @@ impl GitCache {
         (url, branch): (&GitUrl, &BranchName),
         (work, name): (WorkId, &str),
         cancel: &CancelToken,
-    ) -> Result<Option<CommitHash>, CodedError> {
+    ) -> Result<Option<ForkPoint>, CodedError> {
         let Ok(clone) = self.existing_clone(url, branch) else {
             return Ok(None);
         };
@@ -47,8 +48,8 @@ impl GitCache {
 
 /// The merge base of the references `tip` and `project` of the repository at `clone`, or the commit
 /// of `project` if they have none in common or the merge base cannot be computed (a missing commit of
-/// the shallow history is the usual cause); the two cases are not told apart.
-fn fork_point(clone: &Path, tip: &str, project: &str) -> Option<CommitHash> {
+/// the shallow history is the usual cause); only the second case is marked as an approximation.
+fn fork_point(clone: &Path, tip: &str, project: &str) -> Option<ForkPoint> {
     let options = gix::open::Options::default().config_overrides(BASE_FETCH_CONFIG_OVERRIDES);
     let repo = gix::open_opts(clone, options).ok()?;
     let id_of = |name: &str| {
@@ -57,12 +58,12 @@ fn fork_point(clone: &Path, tip: &str, project: &str) -> Option<CommitHash> {
             .map(|found| found.id().detach())
     };
     let (tip, project) = (id_of(tip)?, id_of(project)?);
-    let found = repo
-        .merge_base(tip, project)
-        .ok()
-        .flatten()
-        .map_or(project, gix::Id::detach);
-    CommitHash::new(found.to_hex().to_string()).ok()
+    let base = repo.merge_base(tip, project).ok().flatten();
+    let found = base.map_or(project, gix::Id::detach);
+    Some(ForkPoint {
+        commit: CommitHash::new(found.to_hex().to_string()).ok()?,
+        approximate: base.is_none(),
+    })
 }
 
 #[cfg(test)]

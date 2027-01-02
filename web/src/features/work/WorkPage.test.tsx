@@ -66,6 +66,28 @@ describe("the page of a work", () => {
     expect(await screen.findByText("Nothing to compare yet")).toBeTruthy();
   });
 
+  it("says that the fork point is an approximation when the list marks it", async () => {
+    const row = (approximate: boolean) => ({
+      id: 7,
+      kind: "branch",
+      name: "claude/sample",
+      phase: "work",
+      created: 1,
+      updated: 1,
+      ended: null,
+      review: null,
+      notable: null,
+      fork_approximate: approximate,
+    });
+    serve({
+      "work.list": () => answer({ enabled: true, follow: true, works: [row(true)] }),
+      "work.changes": () => answer(CHANGES),
+    });
+    chooseWork(7);
+    render(() => <WorkPage />);
+    expect(await screen.findByText(/fork point is an approximation/)).toBeTruthy();
+  });
+
   it("points back to the list when no work was chosen", () => {
     serve({ "work.list": () => answer({ enabled: true, follow: true, works: [] }) });
     render(() => <WorkPage />);

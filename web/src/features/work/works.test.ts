@@ -13,6 +13,7 @@ function work(name: string, phase: string, review: WorkRow["review"] = null): Wo
     ended: null,
     review,
     notable: null,
+    fork_approximate: false,
   };
 }
 

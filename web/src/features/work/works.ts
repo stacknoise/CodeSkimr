@@ -13,6 +13,7 @@ export interface WorkRow {
   review: ReviewState | null;
   /** What stands out in the newest state; `null` while nothing was counted. */
   notable: NotableState | null;
+  fork_approximate: boolean;
 }
 
 /** What stands out in a work (`NotableState` in crates/screens/src/work.rs). */
