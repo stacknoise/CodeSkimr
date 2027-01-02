@@ -21,7 +21,7 @@ Die Liste zeigt je Arbeit eine Zeile: Branch oder Ordner, Quelle, Phase (**Plan*
 
 - **Prüfstand** lautet „5 von 7 geprüft“ oder „noch nicht begonnen“, solange niemand hingesehen hat.
 - **Auffällig** zählt drei Dinge, einmal je neuem Stand: die Symbole der Stufe _hoch_, die Sie noch nicht geprüft haben, die Symbole, die ein neuer Schichtverstoß berührt, und die Einträge, die Sie geprüft haben und die sich danach wieder geändert haben. „Noch nicht gezählt“ steht, bis die Zählung gemacht ist. Wenn Sie einen Eintrag prüfen, ändert sich die Zahl mit der nächsten Zählung, nicht sofort.
-- **Verwerfen** (bei einer laufenden Arbeit) beendet sie ohne Merge. Eine Rückfrage kommt zuerst; der Branch wird danach nicht mehr verfolgt, auch wenn er wieder auftaucht.
+- **Verwerfen** (bei einer laufenden Arbeit) beendet sie ohne Merge. Eine Rückfrage kommt zuerst; der Branch wird danach nicht mehr verfolgt, auch wenn er wieder auftaucht. Ist eine Arbeit dagegen gemergt (ihr Branch ist verschwunden) und taucht derselbe Branchname später mit einem anderen Stand wieder auf, beginnt eine neue Arbeit mit eigener Prüfung; die alte bleibt in der Liste.
 - Hat die Gegenstelle die Anmeldung verweigert, sagt ein Kasten, dass das Fragen pausiert. Prüfen Sie zuerst die Zugangsdaten des Projekts, dann **Fragen fortsetzen**: CodeSkimr macht in seiner nächsten Runde einen Versuch, egal wie oft Sie drücken.
 
 Ein Klick auf eine Zeile öffnet die Seite der Arbeit.

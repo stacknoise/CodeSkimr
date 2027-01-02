@@ -21,7 +21,7 @@ The list shows one row per work: the branch or folder, its source, its phase (**
 
 - **Review** reads "5 of 7 checked", or "not started" while nobody has looked.
 - **Notable** counts three things, once for each new state: the symbols of the level _high_ that you have not yet checked, the symbols that a new layer break touches, and the items that you checked and that changed again afterwards. "Not counted yet" stands until that count was made. When you check an item, the number changes with the next count, not at once.
-- **Drop** (on a running work) ends it without a merge. A question asks first; the branch is not followed again, even if it shows up again.
+- **Drop** (on a running work) ends it without a merge. A question asks first; the branch is not followed again, even if it shows up again. If a work is done instead (its branch is gone) and the same branch name comes back later with another tip, a new work starts with a review of its own; the old one stays in the list.
 - If the remote refused the login, a box says that asking is paused. Check the credential of the project first, then **Resume asking**: CodeSkimr makes one attempt in its next round, however often you press.
 
 Click a row to open the page of the work.

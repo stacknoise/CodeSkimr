@@ -52,6 +52,7 @@ impl World {
             created: Timestamp(1),
             updated: Timestamp(1),
             ended: None,
+            end_commit: None,
         })
     }
 
@@ -71,6 +72,26 @@ impl WorkStore for World {
         _: Timestamp,
     ) -> Result<Work, CodedError> {
         self.work(project)
+    }
+
+    fn renew_work(
+        &self,
+        project: ProjectId,
+        kind: WorkKind,
+        name: &WorkName,
+        now: Timestamp,
+    ) -> Result<Work, CodedError> {
+        self.follow_work(project, kind, name, now)
+    }
+
+    fn set_end_commit(
+        &self,
+        project: ProjectId,
+        id: WorkId,
+        commit: &CommitHash,
+        now: Timestamp,
+    ) -> Result<(), CodedError> {
+        self.set_fork_commit(project, id, commit, now)
     }
 
     fn works(&self, project: ProjectId) -> Result<Vec<Work>, CodedError> {

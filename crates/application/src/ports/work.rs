@@ -11,7 +11,8 @@ use crate::ports::ScanEntry;
 
 /// What the store keeps of the works of a project and of their states.
 pub trait WorkStore: Send + Sync {
-    /// The work of this kind and name; a new one in the phase `Work` if the project has none yet.
+    /// The work of this kind and name: the running one, else the newest one; a new one in the phase
+    /// `Work` if the project has none yet.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, or a coded failure of the `STO` group.
@@ -22,6 +23,33 @@ pub trait WorkStore: Send + Sync {
         name: &WorkName,
         now: Timestamp,
     ) -> Result<Work, CodedError>;
+
+    /// The work of this kind and name for a branch that came back after its work ended: a new work
+    /// in the phase `Work` if the newest work of that name ended as `Done`; otherwise the work
+    /// that [`WorkStore::follow_work`] finds (a running one, or one that a person dropped, which
+    /// stays dropped).
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, or a coded failure of the `STO` group.
+    fn renew_work(
+        &self,
+        project: ProjectId,
+        kind: WorkKind,
+        name: &WorkName,
+        now: Timestamp,
+    ) -> Result<Work, CodedError>;
+
+    /// Sets the tip a work ended on.
+    ///
+    /// # Errors
+    /// `WRK-201` if the project has no work with this id, or `PRJ-201`.
+    fn set_end_commit(
+        &self,
+        project: ProjectId,
+        id: WorkId,
+        commit: &CommitHash,
+        now: Timestamp,
+    ) -> Result<(), CodedError>;
 
     /// The works of a project, the newest change first.
     ///

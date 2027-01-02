@@ -361,3 +361,84 @@ fn two_works_that_fork_from_one_commit_share_the_state_of_it() {
         "the second work reads the state of its fork commit"
     );
 }
+
+#[test]
+fn a_name_is_renewed_only_after_its_work_is_done_and_the_running_work_wins() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[]);
+    let first = follow(&store, "claude/example-one");
+    let kind = WorkKind::Branch;
+    let again = store
+        .renew_work(PROJECT, kind, &name("claude/example-one"), NOW)
+        .unwrap();
+    assert_eq!(again.id, first, "a running work is not renewed");
+    store
+        .set_phase(PROJECT, first, WorkPhase::Done, NOW)
+        .unwrap();
+    let second = store
+        .renew_work(PROJECT, kind, &name("claude/example-one"), Timestamp(2_000))
+        .unwrap();
+    assert_ne!(second.id, first);
+    assert_eq!(second.phase, WorkPhase::Work);
+    assert_eq!(follow(&store, "claude/example-one"), second.id);
+    assert_eq!(store.works(PROJECT).unwrap().len(), 2, "the old one stays");
+    store
+        .set_phase(PROJECT, second.id, WorkPhase::Dropped, NOW)
+        .unwrap();
+    assert_eq!(
+        follow(&store, "claude/example-one"),
+        second.id,
+        "the newest"
+    );
+    let kept = store
+        .renew_work(PROJECT, kind, &name("claude/example-one"), NOW)
+        .unwrap();
+    assert_eq!(kept.id, second.id, "a dropped work is not renewed");
+}
+
+#[test]
+fn two_running_works_of_one_name_cannot_exist_but_ended_ones_may_repeat() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[]);
+    let first = follow(&store, "claude/example-one");
+    let insert = "INSERT INTO agent_work (project_id, kind, name, phase, created, updated) \
+        VALUES (1, 'branch', 'claude/example-one', 'work', 1, 1)";
+    let conn = Connection::open(&db.0).unwrap();
+    assert!(conn.execute(insert, []).is_err(), "a second running work");
+    store
+        .set_phase(PROJECT, first, WorkPhase::Done, NOW)
+        .unwrap();
+    conn.execute(insert, []).unwrap();
+    conn.execute("UPDATE agent_work SET phase = 'done' WHERE id = 2", [])
+        .unwrap();
+    conn.execute(insert, []).unwrap();
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM agent_work WHERE name = 'claude/example-one'"
+        ),
+        3
+    );
+}
+
+#[test]
+fn the_tip_a_work_ended_on_is_stored_and_unknown_for_a_work_that_has_none() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[]);
+    let id = follow(&store, "claude/example-one");
+    assert_eq!(store.work(PROJECT, id).unwrap().end_commit, None);
+    store
+        .set_end_commit(PROJECT, id, &CommitHash::new(FORK).unwrap(), NOW)
+        .unwrap();
+    let stored = store.work(PROJECT, id).unwrap().end_commit;
+    assert_eq!(stored.as_ref().map(CommitHash::as_str), Some(FORK));
+    let error = store
+        .set_end_commit(
+            PROJECT,
+            WorkId::new(99),
+            &CommitHash::new(FORK).unwrap(),
+            NOW,
+        )
+        .unwrap_err();
+    assert_eq!(code_of(&error), "WRK-201");
+}

@@ -29,6 +29,7 @@ struct WorkRow {
     created: i64,
     updated: i64,
     ended: Option<i64>,
+    end_commit: Option<String>,
 }
 
 fn work_row(row: &Row<'_>) -> rusqlite::Result<WorkRow> {
@@ -45,6 +46,7 @@ fn work_row(row: &Row<'_>) -> rusqlite::Result<WorkRow> {
         created: cols.take()?,
         updated: cols.take()?,
         ended: cols.take()?,
+        end_commit: cols.take()?,
     })
 }
 
@@ -64,6 +66,7 @@ fn work_of(row: WorkRow) -> StorageResult<Work> {
         created: Timestamp(row.created),
         updated: Timestamp(row.updated),
         ended: row.ended.map(Timestamp),
+        end_commit: row.end_commit.map(CommitHash::new).transpose()?,
     })
 }
 
@@ -84,27 +87,82 @@ fn find_work(conn: &Connection, project: ProjectId, id: WorkId) -> StorageResult
     work_by(conn, sql::WORK_BY_ID, values)?.ok_or(StorageError::WorkRule(ErrorCode::WorkNotFound))
 }
 
-fn follow(
+/// The running work of a name, else the newest one.
+fn named(
     conn: &Connection,
-    project: ProjectId,
-    kind: WorkKind,
-    name: &WorkName,
-    now: Timestamp,
-) -> StorageResult<Work> {
+    (project, kind, name): (ProjectId, WorkKind, &WorkName),
+) -> StorageResult<Option<Work>> {
     let project_id = column_int(project.get())?;
     let values: &[&dyn rusqlite::ToSql] = &[&project_id, &kind.label(), &name.as_str()];
-    if let Some(work) = work_by(conn, sql::WORK_BY_NAME, values)? {
-        return Ok(work);
+    work_by(conn, sql::WORK_BY_NAME, values)
+}
+
+fn follow(
+    conn: &Connection,
+    key: (ProjectId, WorkKind, &WorkName),
+    now: Timestamp,
+) -> StorageResult<Work> {
+    match named(conn, key)? {
+        Some(work) => Ok(work),
+        None => insert_work(conn, key, now),
     }
+}
+
+/// Adds a work in the phase `work`.
+fn insert_work(
+    conn: &Connection,
+    (project, kind, name): (ProjectId, WorkKind, &WorkName),
+    now: Timestamp,
+) -> StorageResult<Work> {
     conn.execute(
         sql::WORK_INSERT,
-        params![project_id, kind.label(), name.as_str(), now.0],
+        params![
+            column_int(project.get())?,
+            kind.label(),
+            name.as_str(),
+            now.0
+        ],
     )?;
     find_work(
         conn,
         project,
         WorkId::new(id_from(conn.last_insert_rowid())?),
     )
+}
+
+/// A new work for a name whose newest work ended as `done`; the work that `follow` finds otherwise.
+fn renew(
+    conn: &Connection,
+    key: (ProjectId, WorkKind, &WorkName),
+    now: Timestamp,
+) -> StorageResult<Work> {
+    match named(conn, key)? {
+        Some(work) if work.phase != WorkPhase::Done => Ok(work),
+        _ => insert_work(conn, key, now),
+    }
+}
+
+/// Sets one of the commit columns of a work with `statement` (commit, time, project id, work id).
+fn set_commit(
+    db: &ProjectDb,
+    statement: &str,
+    (project, id): (ProjectId, WorkId),
+    (commit, now): (&CommitHash, Timestamp),
+) -> Result<(), CodedError> {
+    db.write(|tx| {
+        load_project(tx, project)?;
+        update_work(
+            tx,
+            statement,
+            params![
+                commit.as_str(),
+                now.0,
+                column_int(project.get())?,
+                column_int(id.get())?
+            ],
+        )
+    })
+    .map_err(CodedError::from)
 }
 
 /// Runs one update of a work and fails with `WRK-201` if no row was changed.
@@ -119,6 +177,28 @@ fn update_work(
     Ok(())
 }
 
+/// What one lookup by name does with the key, at a time.
+type NameStep = (
+    fn(&Connection, (ProjectId, WorkKind, &WorkName), Timestamp) -> StorageResult<Work>,
+    Timestamp,
+);
+
+impl ProjectDb {
+    /// Runs a lookup by name in a transaction of its own.
+    fn work_named(
+        &self,
+        project: ProjectId,
+        (kind, name): (WorkKind, &WorkName),
+        (step, now): NameStep,
+    ) -> Result<Work, CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            step(tx, (project, kind, name), now)
+        })
+        .map_err(CodedError::from)
+    }
+}
+
 impl WorkStore for ProjectDb {
     fn follow_work(
         &self,
@@ -127,11 +207,27 @@ impl WorkStore for ProjectDb {
         name: &WorkName,
         now: Timestamp,
     ) -> Result<Work, CodedError> {
-        self.write(|tx| {
-            load_project(tx, project)?;
-            follow(tx, project, kind, name, now)
-        })
-        .map_err(CodedError::from)
+        self.work_named(project, (kind, name), (follow, now))
+    }
+
+    fn renew_work(
+        &self,
+        project: ProjectId,
+        kind: WorkKind,
+        name: &WorkName,
+        now: Timestamp,
+    ) -> Result<Work, CodedError> {
+        self.work_named(project, (kind, name), (renew, now))
+    }
+
+    fn set_end_commit(
+        &self,
+        project: ProjectId,
+        id: WorkId,
+        commit: &CommitHash,
+        now: Timestamp,
+    ) -> Result<(), CodedError> {
+        set_commit(self, sql::WORK_END_SET, (project, id), (commit, now))
     }
 
     fn works(&self, project: ProjectId) -> Result<Vec<Work>, CodedError> {
