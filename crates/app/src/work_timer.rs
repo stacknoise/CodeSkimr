@@ -228,16 +228,23 @@ impl Round<'_> {
     }
 
     /// Keeps the fork point of a work and whether it is an approximation. A failure is logged; the
-    /// work is asked again at its next tip, because it has no fork commit yet.
+    /// work is asked again at its next tip unless its commit was kept together with the mark. The
+    /// order keeps a failure harmless: an approximation is marked before its commit is kept, a real
+    /// fork point is kept before the mark goes, so no commit is left that looks real and is not.
     fn save_fork_point(&self, project: ProjectId, work: WorkId, point: &ForkPoint) {
-        // The mark comes first: a work with a commit and no mark would never be asked again.
-        let saved = self
-            .signals
-            .set_fork_approximate(project, work, point.approximate)
-            .and_then(|()| {
-                self.store
-                    .set_fork_commit(project, work, &point.commit, self.clock.now())
-            });
+        let mark = || {
+            self.signals
+                .set_fork_approximate(project, work, point.approximate)
+        };
+        let keep = || {
+            self.store
+                .set_fork_commit(project, work, &point.commit, self.clock.now())
+        };
+        let saved = if point.approximate {
+            mark().and_then(|()| keep())
+        } else {
+            keep().and_then(|()| mark())
+        };
         if let Err(error) = saved {
             tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
         }
