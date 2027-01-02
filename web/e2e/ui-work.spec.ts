@@ -92,6 +92,10 @@ test.describe("work in progress", () => {
     await expect(page.getByText("discount.rounded")).toBeVisible({ timeout: POLL_MS });
 
     await page.getByRole("tab", { name: "Review" }).click();
+    // The working mode of the review of a change walks through the same items.
+    await page.getByRole("button", { name: "Working mode" }).click();
+    await expect(page.getByRole("list", { name: "Queue of the review" })).toBeVisible();
+    await page.getByRole("button", { name: "Overview" }).click();
     const reason = page.getByLabel("Reason");
     // The review is read again while the form opens, so the click is repeated until the form stays.
     await expect(async () => {

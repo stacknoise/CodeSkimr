@@ -176,9 +176,21 @@ function Detail(props: {
   );
 }
 
+/** What the working mode shows and tells. */
+interface WorkProps {
+  project: number;
+  review: ReviewAnswer;
+  /** Called after an item changed, for a screen that holds the review itself. */
+  onChanged?: () => void;
+}
+
 /** What the buttons and the keys do with the symbol at the position. */
-function useMoves(project: number, review: () => ReviewAnswer, walk: Walk) {
-  const act = (item: ReviewItem, state: string) => setItemState(project, review(), item, state);
+function useMoves(props: WorkProps, walk: Walk) {
+  const act = async (item: ReviewItem, state: string) => {
+    const done = await setItemState(props.project, props.review, item, state);
+    props.onChanged?.();
+    return done;
+  };
   return {
     check: () => {
       const item = walk.current();
@@ -196,9 +208,9 @@ function useMoves(project: number, review: () => ReviewAnswer, walk: Walk) {
 
 /** The working mode (ADR 0291, mock 147 b): the queue of what is left on the one side, one symbol
  * with the reasons for its place on the other. Enter checks it and goes on, J and K walk. */
-export function ReviewWork(props: { project: number; review: ReviewAnswer }) {
+export function ReviewWork(props: WorkProps) {
   const walk = useQueue(() => props.review);
-  const moves = useMoves(props.project, () => props.review, walk);
+  const moves = useMoves(props, walk);
   onKeys({
     check: moves.check,
     next: () => walk.go(walk.clamped() + 1),

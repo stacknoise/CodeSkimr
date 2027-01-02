@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeProject, openProject } from "../../shared/project/active";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
@@ -218,6 +218,9 @@ async function openReviewTab(review: unknown, status = 200) {
     "work.list": () => answer({ enabled: true, follow: true, works: [] }),
     "work.changes": () => answer(NO_CHANGES, 404),
     "work.review": () => answer(review, status),
+    "review.levels": () => answer({ levels: [] }),
+    "review.get": () => answer(REVIEW_ANSWER),
+    "review.code_diff": () => answer({ old: null, new: null, rows: [] }),
     "review.set_state": () => answer({ review: 3, item: REVIEW_ITEM }),
     "review.object": () => answer({ review: 3, item: null }),
     "review.withdraw": () => answer({ review: 3, item: null }),
@@ -233,6 +236,17 @@ describe("the tab Review of the page of a work", () => {
     await openReviewTab(REVIEW_ANSWER);
     expect(await screen.findByText("Shop.Cart.Pay")).toBeTruthy();
     expect(callsOf("work.review")[0]).toEqual({ project: 1, work: 7 });
+  });
+
+  it("shows the working mode with the queue, reads the levels and checks and reads again", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    expect(await screen.findByRole("list", { name: "Queue of the review" })).toBeTruthy();
+    expect(callsOf("review.levels")[0]).toEqual({ project: 1, review: 3 });
+    const before = callsOf("work.review").length;
+    fireEvent.click(await screen.findByRole("button", { name: "Checked, next" }));
+    await waitFor(() => expect(callsOf("work.review").length).toBeGreaterThan(before));
+    expect(callsOf("review.set_state")[0]).toMatchObject({ review: 3, state: "checked" });
   });
 
   it("says that there is nothing to review while the work has no newer state", async () => {
