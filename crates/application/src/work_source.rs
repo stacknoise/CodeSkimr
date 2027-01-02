@@ -177,16 +177,25 @@ impl WorkSource {
             .remote
             .list_tips(project, pattern, list_limits(config), cancel)?;
         let known = ports.store.works(project)?;
-        // A work that a person dropped stays dropped, so its name is not followed again. The name of
-        // a work that is done may come back: `follow` decides by the tip whether it is a new work.
-        let ended: HashSet<&WorkName> = known
-            .iter()
-            .filter(|work| work.phase == WorkPhase::Dropped)
-            .filter(|work| is_newest_of_name(work, &known))
-            .map(|work| &work.name)
-            .collect();
+        // The newest work of each branch name decides. A work that a person dropped stays dropped,
+        // and a work that is done and whose branch is back on the tip it ended on is the same
+        // history: neither takes a place in the poll. Another tip of a done work is a new work,
+        // which `follow` starts.
+        let mut newest: HashMap<&WorkName, &Work> = HashMap::new();
+        for work in known.iter().filter(|work| work.kind == WorkKind::Branch) {
+            let held = newest.entry(&work.name).or_insert(work);
+            if work.id > held.id {
+                *held = work;
+            }
+        }
         let followed: HashSet<&WorkName> = known.iter().map(|work| &work.name).collect();
-        tips.retain(|tip| !ended.contains(&tip.name));
+        tips.retain(|tip| {
+            !newest.get(&tip.name).is_some_and(|work| match work.phase {
+                WorkPhase::Dropped => true,
+                WorkPhase::Done => ended_on(work, tip),
+                _ => false,
+            })
+        });
         tips.sort_by_key(|tip| (!followed.contains(&tip.name), tip.name.clone()));
         Ok((tips, known))
     }
@@ -303,14 +312,6 @@ impl WorkSource {
         self.seen.insert(work.id, tip.commit.clone());
         Ok(Some(work.id))
     }
-}
-
-/// Whether the work is the newest one of its name (the highest id).
-fn is_newest_of_name(work: &Work, known: &[Work]) -> bool {
-    known
-        .iter()
-        .filter(|other| other.name == work.name && other.kind == work.kind)
-        .all(|other| other.id <= work.id)
 }
 
 /// Whether the work ended on this tip.

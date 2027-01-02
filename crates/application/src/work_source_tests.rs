@@ -366,6 +366,26 @@ fn a_done_work_whose_branch_comes_back_with_another_tip_is_a_new_work() -> TestR
 }
 
 #[test]
+fn a_done_work_on_its_end_tip_does_not_take_a_place_of_the_poll() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1"), ("agent/b", "2")]);
+    let store = FakeStore::default();
+    let mut config = config(true)?;
+    config.max_branches = 1;
+    let mut source = WorkSource::new(&config);
+    store.follow_work(PROJECT, WorkKind::Branch, &WorkName::new("agent/a")?, NOW)?;
+    end_work(&store, (0, WorkPhase::Done), Some("1"))?;
+    let report = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!((report.followed, report.fetched), (1, 1));
+    let names: Vec<String> = kept(&store)?.into_iter().map(|(name, _)| name).collect();
+    assert_eq!(
+        names,
+        ["agent/a", "agent/b"],
+        "the free place went to the other branch"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_name_finds_the_running_work_and_otherwise_the_newest() -> TestResult {
     let store = FakeStore::default();
     let name = WorkName::new("agent/a")?;
