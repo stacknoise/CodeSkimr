@@ -69,8 +69,11 @@ jobs:
           # Only a version with a suffix (1.0.0-rc.1, 0.9.0-preview.1) is marked as a pre-release.
           flags=(--draft)
           case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+          # The text of the release page comes from the repository (tools/release/notes.py); it stops the run
+          # when the text does not name this version.
+          python3 tools/release/notes.py "$VERSION" > "$RUNNER_TEMP/release-notes.md"
           gh release create "v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "CodeSkimr ${VERSION}" --notes-file docs/release/notes-de.md "${flags[@]}"
+            --title "CodeSkimr ${VERSION}" --notes-file "$RUNNER_TEMP/release-notes.md" "${flags[@]}"
 
   package:
     name: package (${{ matrix.platform }})
