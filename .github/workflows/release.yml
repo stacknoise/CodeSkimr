@@ -54,6 +54,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
+          # The text of the release page comes from the repository (tools/release/notes.py). It is made
+          # first: a text of another version stops the run before an old draft is deleted.
+          python3 tools/release/notes.py "$VERSION" > "$RUNNER_TEMP/release-notes.md"
           # A run that failed half way leaves a draft behind: start over with a fresh one.
           # A published release is never touched (the run stops there).
           releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft)
@@ -69,9 +72,6 @@ jobs:
           # Only a version with a suffix (1.0.0-rc.1, 0.9.0-preview.1) is marked as a pre-release.
           flags=(--draft)
           case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
-          # The text of the release page comes from the repository (tools/release/notes.py); it stops the run
-          # when the text does not name this version.
-          python3 tools/release/notes.py "$VERSION" > "$RUNNER_TEMP/release-notes.md"
           gh release create "v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "CodeSkimr ${VERSION}" --notes-file "$RUNNER_TEMP/release-notes.md" "${flags[@]}"
 

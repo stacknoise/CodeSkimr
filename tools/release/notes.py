@@ -4,7 +4,8 @@
 Usage: tools/release/notes.py <version> [--root <repository root>]
 The text of a version is the file docs/release/notes/<version>.md. A version without such a file gets
 the template docs/release/notes-de.md, in which {{VERSION}} stands for the version. The run fails when
-the text does not name the version, so no release page carries the text of another version.
+the first line is not the heading "# CodeSkimr <version>", so no release page carries the text of another
+version.
 """
 import argparse
 import pathlib
@@ -25,8 +26,9 @@ def notes_for(version: str, root: pathlib.Path) -> str:
         if PLACEHOLDER not in template:
             raise ValueError(f"{TEMPLATE} has no {PLACEHOLDER}: it is the text of one version, not a template")
         text = template.replace(PLACEHOLDER, version)
-    if version not in text:
-        raise ValueError(f"the release text does not name the version {version}")
+    heading = f"# CodeSkimr {version}"
+    if text.split("\n", 1)[0].strip() != heading:
+        raise ValueError(f'the release text does not start with "{heading}"')
     return text
 
 

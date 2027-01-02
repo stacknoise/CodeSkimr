@@ -17,20 +17,20 @@ def repository(template: str, own: dict) -> pathlib.Path:
 
 class NotesFor(unittest.TestCase):
     def test_template_gets_the_version(self):
-        root = repository("codeskimr-{{VERSION}}-linux", {})
-        self.assertEqual(notes.notes_for("2.0.0-rc.10", root), "codeskimr-2.0.0-rc.10-linux")
+        root = repository("# CodeSkimr {{VERSION}}\nx", {})
+        self.assertEqual(notes.notes_for("2.0.0-rc.10", root), "# CodeSkimr 2.0.0-rc.10\nx")
 
     def test_own_file_wins_over_template(self):
-        root = repository("codeskimr-{{VERSION}}", {"2.0.0": "Release 2.0.0 is here"})
-        self.assertEqual(notes.notes_for("2.0.0", root), "Release 2.0.0 is here")
+        root = repository("# CodeSkimr {{VERSION}}", {"2.0.0": "# CodeSkimr 2.0.0\nhere"})
+        self.assertEqual(notes.notes_for("2.0.0", root), "# CodeSkimr 2.0.0\nhere")
 
     def test_template_of_one_version_is_refused(self):
-        root = repository("codeskimr-1.0.0-linux", {})
+        root = repository("# CodeSkimr 1.0.0", {})
         with self.assertRaises(ValueError):
             notes.notes_for("2.0.0", root)
 
     def test_text_of_another_version_is_refused(self):
-        root = repository("{{VERSION}}", {"2.0.0": "Release 1.0.0"})
+        root = repository("# CodeSkimr {{VERSION}}", {"2.0.0": "# CodeSkimr 2.0.0-rc.10\nx"})
         with self.assertRaises(ValueError):
             notes.notes_for("2.0.0", root)
 
