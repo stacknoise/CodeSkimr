@@ -51,7 +51,7 @@ pub struct LocalPlaces {
 pub(crate) struct ProjectRoots {
     clones: GitCache,
     /// Tells where a sub project of a Git repository lies in the clone of its main project (ADR
-    /// 0256); without it every Git project reads the root of the clone.
+    /// 0256); without it a Git project has no folder to read (fail closed).
     groups: Option<Arc<dyn ProjectGroups>>,
     files: PathBuf,
 }
@@ -198,6 +198,9 @@ impl ProjectRoots {
         }
         let placement = match (&self.groups, &project.source) {
             (Some(groups), ProjectSource::Git { .. }) => groups.placement(project.id).ok()?,
+            // A Git project cannot be placed without the groups: reading the root of the clone
+            // would skip the check of the sub path, so nothing is read.
+            (None, ProjectSource::Git { .. }) => return None,
             _ => None,
         };
         let Some(placement) = placement else {
@@ -387,9 +390,8 @@ pub(crate) mod tests {
         assert_eq!(Path::new(found.as_str()), clone.join("src").join("api"));
         // The folder of the other sub project is not in the clone (not in the sparse set).
         assert!(roots.of_project(&subs[1]).is_none());
-        // Without the groups every Git project reads the root of the clone.
-        let plain = ProjectRoots::new(&places).of_project(&subs[0]).unwrap();
-        assert_eq!(Path::new(plain.as_str()), clone);
+        // Without the groups a Git project has no folder to read: nothing is read unchecked.
+        assert!(ProjectRoots::new(&places).of_project(&subs[0]).is_none());
         assert_eq!(subs[0].source, source);
     }
 
@@ -513,14 +515,28 @@ pub(crate) mod tests {
     #[test]
     fn a_git_project_is_read_in_its_clone_and_keeps_its_files_apart() {
         let (_root, places, (source, url, branch)) = setup();
-        let roots = ProjectRoots::new(&places);
-        let project = shop(source);
+        let store = memory_store();
+        let main = codeskimr_application::ports::ProjectGroups::add_group(
+            &*store,
+            name("shop"),
+            source,
+            &[],
+        )
+        .unwrap()
+        .main;
+        let roots = ProjectRoots::new(&places).with_groups(store);
+        let project = main;
         assert!(roots.root_of(&project).is_none());
         let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
         std::fs::create_dir_all(&clone).unwrap();
         let place = roots.root_of(&project).unwrap();
         assert_eq!(place.code.as_str(), clone.to_str().unwrap());
         assert_ne!(place.files, place.code);
-        assert!(place.files.as_str().ends_with('3'));
+        assert!(
+            place
+                .files
+                .as_str()
+                .ends_with(&project.id.get().to_string())
+        );
     }
 }
