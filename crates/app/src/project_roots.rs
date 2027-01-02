@@ -185,7 +185,8 @@ impl ProjectRoots {
 
     /// The folder of `project`: the folder of its source, and for a sub project of a Git
     /// repository its sub path in the clone. The sub path is checked at every call, no link is
-    /// followed (ADR 0256, B2); a sub path that does not hold gives `None`.
+    /// followed (ADR 0256, B2); a sub path that does not hold gives `None`. Roots built without
+    /// the groups name no folder for a Git project (fail closed).
     pub(crate) fn of_project(&self, project: &Project) -> Option<FolderPath> {
         let clone = self.path_of(&project.source)?;
         if let (Some(groups), ProjectSource::Folder(_)) = (&self.groups, &project.source) {
