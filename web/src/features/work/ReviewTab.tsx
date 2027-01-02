@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, on, onCleanup, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
@@ -80,14 +80,14 @@ function Figures(props: { review: ReviewAnswer }) {
 }
 
 /** The form that asks for the kind and the reason of an objection. The reason is one line. */
-function ObjectForm(props: { item: ReviewItem; onDone: () => void }) {
+function ObjectForm(props: { item: ReviewItem; onDone?: () => void }) {
   const kind = () => draftOf(props.item).kind;
   const reason = () => draftOf(props.item).reason;
   const setKind = (value: string) => changeDraft(props.item, { kind: value });
   const setReason = (value: string) => changeDraft(props.item, { reason: value });
   const finish = () => {
     dropDraft(props.item);
-    props.onDone();
+    props.onDone?.();
   };
   const save = async () => {
     if ((await objectTo(props.item, kind(), reason().trim())) || actionFailed()) {
@@ -181,7 +181,7 @@ function ObjectionBox(props: { item: ReviewItem }) {
         <ObjectionCell item={props.item} onObject={() => changeDraft(props.item, { open: true })} />
       }
     >
-      <ObjectForm item={props.item} onDone={() => changeDraft(props.item, { open: false })} />
+      <ObjectForm item={props.item} />
     </Show>
   );
 }
@@ -303,6 +303,8 @@ function Ready(props: { review: ReviewAnswer }) {
       readReviewLevels(project(), props.review.id);
     }
   });
+  // Another review starts without the drafts of the one before.
+  createEffect(on(() => props.review.id, dropDrafts, { defer: true }));
   onCleanup(() => {
     resetChangeReview();
     dropDrafts();
