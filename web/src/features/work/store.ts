@@ -7,11 +7,14 @@ import { COMMAND } from "./consts";
 import type { WorkList } from "./works";
 
 const [list, setList] = createSignal<WorkList | null>(null);
+/** The project the list in `list` was read for. */
+let listed: number | null = null;
 const [failure, setFailure] = createSignal<{ code: ErrorCode | null } | null>(null);
 const [resumeFailed, setResumeFailed] = createSignal(false);
 const [resumeAsked, setResumeAsked] = createSignal(false);
 
-/** The answer of the newest `work.list` of the open project, `null` before it came. */
+/** The answer of the newest `work.list` of the open project, `null` before it came. A failed read
+ * keeps the last good answer of the same project, so the list and the rail item stay. */
 export const workList = list;
 /** Why the list could not be read, `null` while it can. */
 export const workFailure = failure;
@@ -29,17 +32,22 @@ export async function loadWorks(): Promise<void> {
   const project = activeProject();
   if (project === null) {
     setList(null);
+    listed = null;
     return;
   }
   try {
     const answer = await runCommand<WorkList>(COMMAND.list, { project });
     if (project === activeProject()) {
       setList(answer);
+      listed = project;
       setFailure(null);
     }
   } catch (error) {
     if (project === activeProject()) {
-      setList(null);
+      if (listed !== project) {
+        setList(null);
+        listed = null;
+      }
       setFailure({ code: error instanceof ApiError ? error.code : null });
     }
   }
@@ -110,6 +118,7 @@ export function followWorks(): void {
 /** Forgets what was read; for tests. */
 export function resetWorks(): void {
   setList(null);
+  listed = null;
   setFailure(null);
   setResumeFailed(false);
   setResumeAsked(false);
