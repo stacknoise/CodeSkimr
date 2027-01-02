@@ -95,9 +95,9 @@ A work has a phase (plan, work, review, done; "dropped" for a branch that is del
 - Invisible format characters (zero width, direction marks and overrides, soft hyphen, byte order mark) are removed from the free text and refuse an entry line, like control characters.
 - `work.task` needs the right `read_source` (it hands out text of the branch); the types that carry the text show only counts in `Debug`.
 
-## Addendum (reuse of a branch name), proposed
+## Addendum (reuse of a branch name), accepted
 
-Status of this addendum: proposed. It needs the decision of the product owner; migration 0080 and the code wait for it.
+Status of this addendum: accepted. The product owner chose on 2 January 2027 that a returning branch name is a new work (answer "yes, a new work" to the question in issue 2576).
 
 A branch name can come back after its work ended: the branch was merged and deleted, and an agent starts a new branch with the same name. Migration 0078 keeps one row per `(project_id, kind, name)`, so the poller cannot follow that branch; the new tip is ignored.
 
