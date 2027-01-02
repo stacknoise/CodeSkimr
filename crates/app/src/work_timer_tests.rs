@@ -411,7 +411,9 @@ fn a_work_is_asked_for_its_fork_point_until_it_has_the_real_one() -> TestResult 
     let gate = PollGate::new(2);
     let round = round_of(&fixture, &pattern, &gate);
     let remote = Counting(Arc::clone(&fixture.world.asked));
+    let mut slot = idle_slot(&fixture);
     round.set_fork_points(
+        &mut slot,
         std::slice::from_ref(&tip),
         (project, &remote),
         &CancelToken::new(),
@@ -425,17 +427,24 @@ fn a_work_is_asked_for_its_fork_point_until_it_has_the_real_one() -> TestResult 
         fixture.store.fork_approximate(project, tip.work)?,
         "the remote said that it is an approximation"
     );
+    slot.fork_tries
+        .insert(tip.work, crate::consts::WORK_SCAN_ATTEMPTS);
     round.set_fork_points(
+        &mut slot,
         std::slice::from_ref(&tip),
         (project, &remote),
         &CancelToken::new(),
     );
     assert_eq!(asked(&fixture), 2, "an approximation is asked for again");
     assert!(
+        !slot.fork_tries.contains_key(&tip.work),
+        "the real fork point is a new state to read, with all its attempts"
+    );
+    assert!(
         !fixture.store.fork_approximate(project, tip.work)?,
         "the second answer is the real fork point"
     );
-    round.set_fork_points(&[tip], (project, &remote), &CancelToken::new());
+    round.set_fork_points(&mut slot, &[tip], (project, &remote), &CancelToken::new());
     assert_eq!(
         asked(&fixture),
         2,
