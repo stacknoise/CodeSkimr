@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
 import { resetReview } from "./review";
@@ -16,6 +16,13 @@ async function openWorkingMode() {
   render(() => <ReviewTab project={1} />);
   fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
   await screen.findByText("Breaks a layer rule");
+}
+
+/** Renders the review and opens its working mode, once the queue shows its first group. */
+async function openGroupedQueue() {
+  render(() => <ReviewTab project={1} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+  await screen.findByRole("heading", { name: "Look at first" });
 }
 
 describe("the levels and the working mode of the view Review", () => {
@@ -71,6 +78,35 @@ describe("the levels and the working mode of the view Review", () => {
     await waitFor(() => expect(callsOf("review.set_state")).toHaveLength(1));
     expect(callsOf("review.set_state")[0]).toMatchObject({ state: "later" });
     expect(await screen.findByText("2 of 2")).toBeTruthy();
+  });
+
+  it("groups the queue by level, with the objected ones last under their own heading", async () => {
+    serveWithLevels([
+      { ...OTHER, objection: { kind: "missing_test", reason: "No test", improved: false } },
+      ITEM,
+    ]);
+    await openGroupedQueue();
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((each) => each.textContent);
+    expect(headings.indexOf("Look at first")).toBeLessThan(
+      headings.indexOf("Objected, waits for the agent"),
+    );
+    const names = screen.getAllByRole("button", { name: /Shop\.Cart\./ }).map((b) => b.textContent);
+    expect(names[0]).toContain("Shop.Cart.Pay");
+  });
+
+  it("puts an item without a level after the levels and before the objected ones", async () => {
+    serveWithLevels([
+      { ...OTHER, objection: { kind: "missing_test", reason: "No test", improved: false } },
+      { ...ITEM, item: "file", name: "src/cart.ts", kind: null },
+      ITEM,
+    ]);
+    await openGroupedQueue();
+    const queue = within(screen.getByRole("list", { name: "Queue of the review" }));
+    const names = queue.getAllByRole("button").map((each) => each.textContent ?? "");
+    expect(names.findIndex((each) => each.includes("Shop.Cart.Pay"))).toBe(0);
+    expect(names.findIndex((each) => each.includes("src/cart.ts"))).toBeLessThan(
+      names.findIndex((each) => each.includes("Shop.Cart.Total")),
+    );
   });
 
   it("goes back to the overview and says so when everything is checked", async () => {

@@ -109,3 +109,9 @@
     margin-left: auto;
     color: var(--muted);
 }
+
+.group {
+    margin: var(--space-8) 0 var(--space-4);
+    font-size: var(--font-size-small);
+    color: var(--muted);
+}

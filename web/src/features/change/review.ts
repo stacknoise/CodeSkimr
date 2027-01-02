@@ -112,6 +112,16 @@ export async function showReview(project: number, review: number): Promise<void>
   }
 }
 
+/** Reads the levels of `review` for a screen that shows it without the reviews of this view (the
+ * working mode of a work); nothing is read again while they were read for it already. */
+export function readReviewLevels(project: number, review: number): void {
+  if (levelsFor !== review) {
+    levelsFor = review;
+    setLevels(new Map());
+    void loadLevels(project, review);
+  }
+}
+
 /** Reads the levels of the review that is shown. They only add to the list, so a failure shows
  * nothing and leaves the list as it is. */
 async function loadLevels(project: number, review: number): Promise<void> {

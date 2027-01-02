@@ -1,5 +1,14 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
-import { t } from "../../shared/i18n/i18n";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  type JSX,
+  on,
+  onCleanup,
+  Show,
+} from "solid-js";
+import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { Splitter } from "../../shared/layout/Splitter";
@@ -18,6 +27,8 @@ import {
   KEY_ENTER,
   KEY_NEXT,
   KEY_PREVIOUS,
+  QUEUE_GROUP_OBJECTED,
+  QUEUE_GROUPS,
   TYPING_TAGS,
 } from "./reviewConsts";
 import { isLeft, itemKey } from "./reviewRows";
@@ -61,12 +72,41 @@ function Why(props: { level: ReviewLevel | undefined }) {
   );
 }
 
+/** The group of an item in the queue: the objected ones wait for the agent, the others go by their
+ * level; nothing while the levels are not read. */
+function groupOf(item: ReviewItem): string | undefined {
+  return item.objection ? QUEUE_GROUP_OBJECTED : levelOf(item)?.level;
+}
+
+/** The items in the order they are walked: by group, those without a level (a file, or a symbol
+ * the levels do not name) after the levels and before the objected ones, and in the order of the
+ * review within one. */
+function inWalkOrder(items: ReviewItem[]): ReviewItem[] {
+  const keyOf = (item: ReviewItem) => {
+    const group = QUEUE_GROUPS.find((each) => each.id === groupOf(item));
+    const at = group === undefined ? Infinity : QUEUE_GROUPS.indexOf(group);
+    return { objected: item.objection ? 1 : 0, at };
+  };
+  return items
+    .map((item, index) => ({ item, index, key: keyOf(item) }))
+    .sort((a, b) => a.key.objected - b.key.objected || a.key.at - b.key.at || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+/** The heading of the group that starts at an item of the queue, if one does. */
+function headingAt(queue: ReviewItem[], index: number): MessageKey | undefined {
+  const group = queue[index] === undefined ? undefined : groupOf(queue[index]);
+  const previous = index === 0 ? undefined : queue[index - 1];
+  const starts = group !== undefined && (previous === undefined || groupOf(previous) !== group);
+  return starts ? QUEUE_GROUPS.find((each) => each.id === group)?.heading : undefined;
+}
+
 /** The walk through the queue of what is left: the position and the item at it. The queue shrinks
  * when an item is checked, so the position then points at the next one; another review starts at
  * the top. */
 function useQueue(review: () => ReviewAnswer) {
   const [position, setPosition] = createSignal(0);
-  const queue = createMemo(() => review().items.filter(isLeft));
+  const queue = createMemo(() => inWalkOrder(review().items.filter(isLeft)));
   const clamped = () => Math.min(position(), Math.max(queue().length - 1, 0));
   createEffect(
     on(
@@ -124,6 +164,9 @@ function Queue(props: { walk: Walk }) {
       <For each={props.walk.queue()}>
         {(each, index) => (
           <li>
+            <Show when={headingAt(props.walk.queue(), index())}>
+              {(heading) => <h3 class={styles.group}>{t(heading())}</h3>}
+            </Show>
             <BareButton
               class={`${styles.entry} ${index() === props.walk.clamped() ? styles.current : ""}`}
               aria-current={index() === props.walk.clamped() || undefined}
@@ -139,6 +182,22 @@ function Queue(props: { walk: Walk }) {
   );
 }
 
+/** What a screen adds for the symbol at the position; it starts afresh for another symbol. */
+function Extra(props: {
+  extra: ((item: ReviewItem) => JSX.Element) | undefined;
+  item: ReviewItem;
+}) {
+  return (
+    <Show when={props.extra}>
+      {(extra) => (
+        <Show when={props.item} keyed>
+          {(item) => extra()(item)}
+        </Show>
+      )}
+    </Show>
+  );
+}
+
 /** The symbol at the position with the reasons for its place, and what can be done with it. */
 function Detail(props: {
   project: number;
@@ -147,6 +206,7 @@ function Detail(props: {
   walk: Walk;
   onCheck: () => void;
   onLater: () => void;
+  extra: ((item: ReviewItem) => JSX.Element) | undefined;
 }) {
   return (
     <section class={styles.detail} aria-live="polite">
@@ -162,6 +222,7 @@ function Detail(props: {
       <span class={styles.symbol}>{props.item.name}</span>
       <Why level={levelOf(props.item)} />
       <ReviewCode project={props.project} review={props.review} item={props.item} />
+      <Extra extra={props.extra} item={props.item} />
       <div class={styles.actions}>
         <PrimaryButton disabled={reviewBusy()} onClick={props.onCheck}>
           {t(I18N_KEYS.CHANGE_REVIEW_WORK_NEXT)}
@@ -176,9 +237,24 @@ function Detail(props: {
   );
 }
 
+/** What the working mode shows and tells. */
+interface WorkProps {
+  project: number;
+  review: ReviewAnswer;
+  /** Called after an item was set, with whether it worked, for a screen that holds the review
+   * itself. */
+  onChanged?: (done: boolean) => void;
+  /** More for the symbol at the position, shown under its code (the objection of a work). */
+  extra?: (item: ReviewItem) => JSX.Element;
+}
+
 /** What the buttons and the keys do with the symbol at the position. */
-function useMoves(project: number, review: () => ReviewAnswer, walk: Walk) {
-  const act = (item: ReviewItem, state: string) => setItemState(project, review(), item, state);
+function useMoves(props: WorkProps, walk: Walk) {
+  const act = async (item: ReviewItem, state: string) => {
+    const done = await setItemState(props.project, props.review, item, state);
+    props.onChanged?.(done);
+    return done;
+  };
   return {
     check: () => {
       const item = walk.current();
@@ -196,9 +272,9 @@ function useMoves(project: number, review: () => ReviewAnswer, walk: Walk) {
 
 /** The working mode (ADR 0291, mock 147 b): the queue of what is left on the one side, one symbol
  * with the reasons for its place on the other. Enter checks it and goes on, J and K walk. */
-export function ReviewWork(props: { project: number; review: ReviewAnswer }) {
+export function ReviewWork(props: WorkProps) {
   const walk = useQueue(() => props.review);
-  const moves = useMoves(props.project, () => props.review, walk);
+  const moves = useMoves(props, walk);
   onKeys({
     check: moves.check,
     next: () => walk.go(walk.clamped() + 1),
@@ -226,6 +302,7 @@ export function ReviewWork(props: { project: number; review: ReviewAnswer }) {
             walk={walk}
             onCheck={moves.check}
             onLater={() => void moves.later(item())}
+            extra={props.extra}
           />
         </div>
       )}

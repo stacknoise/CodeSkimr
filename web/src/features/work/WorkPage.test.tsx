@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeProject, openProject } from "../../shared/project/active";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
@@ -218,6 +218,9 @@ async function openReviewTab(review: unknown, status = 200) {
     "work.list": () => answer({ enabled: true, follow: true, works: [] }),
     "work.changes": () => answer(NO_CHANGES, 404),
     "work.review": () => answer(review, status),
+    "review.levels": () => answer({ levels: [] }),
+    "review.get": () => answer(REVIEW_ANSWER),
+    "review.code_diff": () => answer({ old: null, new: null, rows: [] }),
     "review.set_state": () => answer({ review: 3, item: REVIEW_ITEM }),
     "review.object": () => answer({ review: 3, item: null }),
     "review.withdraw": () => answer({ review: 3, item: null }),
@@ -233,6 +236,76 @@ describe("the tab Review of the page of a work", () => {
     await openReviewTab(REVIEW_ANSWER);
     expect(await screen.findByText("Shop.Cart.Pay")).toBeTruthy();
     expect(callsOf("work.review")[0]).toEqual({ project: 1, work: 7 });
+  });
+
+  it("shows the working mode with the queue, reads the levels and checks and reads again", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    expect(await screen.findByRole("list", { name: "Queue of the review" })).toBeTruthy();
+    expect(callsOf("review.levels")[0]).toEqual({ project: 1, review: 3 });
+    const before = callsOf("work.review").length;
+    fireEvent.click(await screen.findByRole("button", { name: "Checked, next" }));
+    await waitFor(() => expect(callsOf("work.review").length).toBeGreaterThan(before));
+    expect(callsOf("review.set_state")[0]).toMatchObject({ review: 3, state: "checked" });
+  });
+
+  it("objects to the symbol of the working mode with a kind and a reason", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Object" }));
+    fireEvent.input(screen.getByLabelText("Reason"), { target: { value: "No test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save objection" }));
+    await waitFor(() => expect(callsOf("review.object").length).toBe(1));
+    expect(callsOf("review.object")[0]).toMatchObject({
+      review: 3,
+      name: "Shop.Cart.Pay",
+      reason: "No test",
+    });
+  });
+
+  it("keeps a half written reason while walking on to the next symbol and back", async () => {
+    await openReviewTab({
+      ...REVIEW_ANSWER,
+      progress: { ...REVIEW_ANSWER.progress, total: 2 },
+      items: [REVIEW_ITEM, { ...REVIEW_ITEM, name: "Shop.Cart.Total" }],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Object" }));
+    fireEvent.input(screen.getByLabelText("Reason"), { target: { value: "No te" } });
+    fireEvent.keyDown(window, { key: "j" });
+    expect(await screen.findByRole("button", { name: "Object" })).toBeTruthy();
+    expect(screen.queryByLabelText("Reason")).toBeNull();
+    fireEvent.keyDown(window, { key: "k" });
+    expect(((await screen.findByLabelText("Reason")) as HTMLInputElement).value).toBe("No te");
+  });
+
+  it("takes an objection back in the working mode", async () => {
+    await openReviewTab({
+      ...REVIEW_ANSWER,
+      items: [
+        { ...REVIEW_ITEM, objection: { kind: "missing_test", reason: "No test", improved: false } },
+      ],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Take back" }));
+    await waitFor(() => expect(callsOf("review.withdraw").length).toBe(1));
+    expect(callsOf("review.withdraw")[0]).toMatchObject({ review: 3, name: "Shop.Cart.Pay" });
+  });
+
+  it("tells when a tick in the working mode failed", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    serve({
+      "work.list": () => answer({ enabled: true, follow: true, works: [] }),
+      "work.changes": () => answer(NO_CHANGES, 404),
+      "work.review": () => answer(REVIEW_ANSWER),
+      "review.levels": () => answer({ levels: [] }),
+      "review.get": () => answer(REVIEW_ANSWER),
+      "review.code_diff": () => answer({ old: null, new: null, rows: [] }),
+      "review.set_state": () => answer({ code: "RVW-101" }, 500),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Checked, next" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
   });
 
   it("says that there is nothing to review while the work has no newer state", async () => {

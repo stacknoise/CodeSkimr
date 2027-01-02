@@ -1,10 +1,10 @@
-import { createSignal, For, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, on, onCleanup, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedTable } from "../../shared/table/SortedTable";
-import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
@@ -13,12 +13,13 @@ import { Select } from "../../shared/ui/Select";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { TextInput } from "../../shared/ui/TextInput";
 import { Figure } from "../change/Figure";
+import { readReviewLevels, resetReview as resetChangeReview } from "../change/review";
+import { ReviewWork } from "../change/ReviewWork";
 import parts from "../change/Parts.module.css";
 import { donePercent, itemKey } from "../change/reviewRows";
 import { FRESHNESS_PILL, ITEM_STATE } from "../change/reviewConsts";
 import type { ReviewAnswer, ReviewItem } from "../change/reviewTypes";
 import {
-  OBJECTION_FIRST,
   OBJECTION_KINDS,
   OBJECTION_TEXT,
   REASON_MAX,
@@ -27,12 +28,15 @@ import {
   REVIEW_TABLE_KEY,
   SORT_KEY,
 } from "./consts";
+import { activeProject } from "../../shared/project/active";
+import { changeDraft, draftOf, dropDraft, dropDrafts } from "./drafts";
 import { openWork } from "./page";
 import {
   actionFailed,
   copyShown,
   hideCopy,
   loadCopy,
+  noteChange,
   objectTo,
   tick,
   withdrawFrom,
@@ -76,12 +80,18 @@ function Figures(props: { review: ReviewAnswer }) {
 }
 
 /** The form that asks for the kind and the reason of an objection. The reason is one line. */
-function ObjectForm(props: { item: ReviewItem; onDone: () => void }) {
-  const [kind, setKind] = createSignal<string>(OBJECTION_FIRST);
-  const [reason, setReason] = createSignal("");
+function ObjectForm(props: { item: ReviewItem; onDone?: () => void }) {
+  const kind = () => draftOf(props.item).kind;
+  const reason = () => draftOf(props.item).reason;
+  const setKind = (value: string) => changeDraft(props.item, { kind: value });
+  const setReason = (value: string) => changeDraft(props.item, { reason: value });
+  const finish = () => {
+    dropDraft(props.item);
+    props.onDone?.();
+  };
   const save = async () => {
     if ((await objectTo(props.item, kind(), reason().trim())) || actionFailed()) {
-      props.onDone();
+      finish();
     }
   };
   return (
@@ -106,7 +116,7 @@ function ObjectForm(props: { item: ReviewItem; onDone: () => void }) {
       <PrimaryButton disabled={reason().trim() === ""} onClick={() => void save()}>
         {t(I18N_KEYS.WORK_REVIEW_OBJECT_SEND)}
       </PrimaryButton>
-      <Button onClick={props.onDone}>{t(I18N_KEYS.WORK_REVIEW_OBJECT_CANCEL)}</Button>
+      <Button onClick={finish}>{t(I18N_KEYS.WORK_REVIEW_OBJECT_CANCEL)}</Button>
     </div>
   );
 }
@@ -158,6 +168,21 @@ function ObjectionCell(props: { item: ReviewItem; onObject: () => void }) {
         )}
       </Show>
     </div>
+  );
+}
+
+/** The objection to an item with its form: shown in the working mode under the code. */
+function ObjectionBox(props: { item: ReviewItem }) {
+  const open = () => draftOf(props.item).open;
+  return (
+    <Show
+      when={open()}
+      fallback={
+        <ObjectionCell item={props.item} onObject={() => changeDraft(props.item, { open: true })} />
+      }
+    >
+      <ObjectForm item={props.item} />
+    </Show>
   );
 }
 
@@ -269,13 +294,38 @@ function CopyText() {
 
 /** The review: figures, items, and the text for an agent. */
 function Ready(props: { review: ReviewAnswer }) {
+  const [working, setWorking] = createSignal(false);
+  const project = () => activeProject() ?? 0;
+  // The working mode reads the levels of the symbols (the reasons of their place in the queue);
+  // what it keeps in the store of the view "Review" of the changes is forgotten when it goes.
+  createEffect(() => {
+    if (working()) {
+      readReviewLevels(project(), props.review.id);
+    }
+  });
+  // Another review starts without the drafts of the one before.
+  createEffect(on(() => props.review.id, dropDrafts, { defer: true }));
+  onCleanup(() => {
+    resetChangeReview();
+    dropDrafts();
+  });
   return (
     <>
       <Figures review={props.review} />
       <Show when={actionFailed()}>
         <p role="alert">{t(I18N_KEYS.WORK_REVIEW_ACTION_FAILED)}</p>
       </Show>
-      <Items review={props.review} />
+      <BareButton onClick={() => setWorking(!working())}>
+        {t(working() ? I18N_KEYS.CHANGE_REVIEW_MODE_OVERVIEW : I18N_KEYS.CHANGE_REVIEW_MODE_WORK)}
+      </BareButton>
+      <Show when={working()} fallback={<Items review={props.review} />}>
+        <ReviewWork
+          project={project()}
+          review={props.review}
+          onChanged={(done) => void noteChange(done)}
+          extra={(item) => <ObjectionBox item={item} />}
+        />
+      </Show>
       <div class={own.copy}>
         <Button onClick={() => void loadCopy()}>{t(I18N_KEYS.WORK_REVIEW_COPY_SHOW)}</Button>
       </div>

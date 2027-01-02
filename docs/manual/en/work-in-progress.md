@@ -33,7 +33,7 @@ Tabs: **Task**, **Plan**, **Changes**, **Review**, **History**.
 - **Task.** The task of the agent. It comes from the file `.codeskimr/task.md` in the branch (a free first paragraph, then lines `module: Name` or `symbol: Name`), or a person or an agent typed it. The page sorts the changed symbols into _inside the task_, _beyond the task_ and _expected, but not changed_. The text is shown as plain text and is never run.
 - **Plan.** The plan that the agent handed in (see below).
 - **Changes.** What the work changed against its fork point, with the new layer breaks on top. **Since I last looked** compares with the state you marked by **Mark as seen**, so you see only what came after.
-- **Review.** A list of the changed symbols and files. Tick an item when you have looked at it; put it on _Later_ if it waits. The cards on top show how many are checked, objected and changed again.
+- **Review.** A list of the changed symbols and files. Tick an item when you have looked at it; put it on _Later_ if it waits. The cards on top show how many are checked, objected and changed again. **Working mode** walks through the open items one by one, most important first: the queue on the left, the symbol with the reasons for its place and its code before and after on the right; Enter ticks and goes on, J and K walk. The queue is ordered by level (“Look at first”, “Look at next”, “Routine”); objected symbols come last, because they wait for the agent. Under the code you can **object** to the symbol (kind and reason) or take the objection back. A reason that is half written is kept when you go on to the next symbol, for as long as the page of the work stays open. **Overview** goes back to the table.
 - **History.** The scanned states of the work, the newest first and the fork point last, with commit, time, symbols and files.
 
 ## Checking and objecting
@@ -64,6 +64,6 @@ The branch `claude/add-invoice-export` of the project `Shop` shows in the list w
 
 - Only branches of the remote with the pattern `claude/*` are followed; an agent on another computer is not.
 - The count of the column _Notable_ belongs to the newest state that the timer has compared; a work waits for its turn (at most one work per project in each round).
-- The fork point can be an approximation: the clone of the project is shallow, and if it shows no common commit with the branch, the tip of the project branch stands in. The page says so under its title; if the project branch has moved on since, the comparison also shows differences that come from it.
+- The fork point can be an approximation: the clone of the project is shallow, and if it shows no common commit with the branch, the tip of the project branch stands in. The page says so under its title, and CodeSkimr asks again with each new push until it finds the real one; if the project branch has moved on since, the comparison also shows differences that come from it.
 - The comparison knows direct usages only, like the rest of CodeSkimr.
 - A task, a plan and a branch name are text from outside; CodeSkimr shows them and never runs or trusts them.
