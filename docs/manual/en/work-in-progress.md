@@ -64,6 +64,6 @@ The branch `claude/add-invoice-export` of the project `Shop` shows in the list w
 
 - Only branches of the remote with the pattern `claude/*` are followed; an agent on another computer is not.
 - The count of the column _Notable_ belongs to the newest state that the timer has compared; a work waits for its turn (at most one work per project in each round).
-- The fork point can be an approximation: the clone of the project is shallow, and if it shows no common commit with the branch, the tip of the project branch stands in. The page says so under its title; if the project branch has moved on since, the comparison also shows differences that come from it.
+- The fork point can be an approximation: the clone of the project is shallow, and if it shows no common commit with the branch, the tip of the project branch stands in. The page says so under its title, and CodeSkimr asks again with each new push until it finds the real one; if the project branch has moved on since, the comparison also shows differences that come from it.
 - The comparison knows direct usages only, like the rest of CodeSkimr.
 - A task, a plan and a branch name are text from outside; CodeSkimr shows them and never runs or trusts them.

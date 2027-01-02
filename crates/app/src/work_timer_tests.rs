@@ -51,10 +51,11 @@ impl WorkRemote for Counting {
         _: &WorkName,
         _: &CancelToken,
     ) -> Result<Option<ForkPoint>, CodedError> {
-        self.0.fetch_add(1, Ordering::SeqCst);
+        // The first answer is an approximation, every later one is the real fork point.
+        let before = self.0.fetch_add(1, Ordering::SeqCst);
         Ok(CommitHash::new(FORK_COMMIT).ok().map(|commit| ForkPoint {
             commit,
-            approximate: true,
+            approximate: before == 0,
         }))
     }
 
@@ -403,7 +404,7 @@ fn followed_tip(fixture: &Fixture) -> Result<(ProjectId, FetchedTip), Box<dyn st
 }
 
 #[test]
-fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
+fn a_work_is_asked_for_its_fork_point_until_it_has_the_real_one() -> TestResult {
     let fixture = fixture(true)?;
     let (project, tip) = followed_tip(&fixture)?;
     let pattern = BranchPattern::new("claude/*")?;
@@ -424,11 +425,21 @@ fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
         fixture.store.fork_approximate(project, tip.work)?,
         "the remote said that it is an approximation"
     );
+    round.set_fork_points(
+        std::slice::from_ref(&tip),
+        (project, &remote),
+        &CancelToken::new(),
+    );
+    assert_eq!(asked(&fixture), 2, "an approximation is asked for again");
+    assert!(
+        !fixture.store.fork_approximate(project, tip.work)?,
+        "the second answer is the real fork point"
+    );
     round.set_fork_points(&[tip], (project, &remote), &CancelToken::new());
     assert_eq!(
         asked(&fixture),
-        1,
-        "a work that has its fork point is not asked again"
+        2,
+        "a work that has its real fork point is not asked again"
     );
     Ok(())
 }

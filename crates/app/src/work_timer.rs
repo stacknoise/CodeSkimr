@@ -244,7 +244,10 @@ impl Round<'_> {
     }
 
     /// Gives each work of the fetched tips that has no fork point yet its fork point. A work
-    /// that cannot be read, or whose fork point cannot be found, is tried again at its next tip.
+    /// that cannot be read, or whose fork point cannot be found, is tried again at its next tip,
+    /// and so is a work whose fork point is only an approximation, until the remote finds the real
+    /// one. The state of the approximate fork point then stays among the states of the work, where
+    /// the retention of its states lets it age out.
     fn set_fork_points(
         &self,
         tips: &[FetchedTip],
@@ -255,12 +258,21 @@ impl Round<'_> {
             let Ok(work) = self.store.work(project, tip.work) else {
                 continue;
             };
-            if work.fork_commit.is_some() {
+            let improving = work.fork_commit.is_some()
+                && self
+                    .signals
+                    .fork_approximate(project, tip.work)
+                    .unwrap_or(false);
+            if work.fork_commit.is_some() && !improving {
                 continue;
             }
             let found = remote.fork_point(project, tip.work, &tip.name, cancel);
-            if let Ok(Some(point)) = found {
-                self.save_fork_point(project, tip.work, &point);
+            match found {
+                // A fork point that is still an approximation is left as it is.
+                Ok(Some(point)) if !(improving && point.approximate) => {
+                    self.save_fork_point(project, tip.work, &point);
+                }
+                _ => {}
             }
         }
     }
