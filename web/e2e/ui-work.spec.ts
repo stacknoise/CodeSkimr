@@ -6,6 +6,8 @@ import { expect, keepLaunchFile, submitFolder, workTest as test, type Harness } 
 
 const PROJECT = "shopremote";
 const BRANCH = "claude/discount";
+const FIRST_COUNTED = "claude/rounding";
+const SECOND_COUNTED = "claude/tax";
 const POLL_MS = 120_000;
 const SYMBOL = "discount.discount";
 
@@ -105,5 +107,30 @@ test.describe("work in progress", () => {
     await page.getByRole("button", { name: "Drop", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Drop", exact: true }).click();
     await expect(page.getByText("Dropped").first()).toBeVisible();
+  });
+
+  test("the timer counts what stands out for every work, one after the other", async ({
+    page,
+    harness,
+  }) => {
+    test.setTimeout(POLL_MS * 3);
+    const { copy } = keepLaunchFile(await harness.launchFile());
+    await page.goto(`file://${copy}`);
+    await submitFolder(page, harness.remoteUrl ?? "");
+    await expect(page.getByText(PROJECT).first()).toBeVisible({ timeout: POLL_MS });
+    await harness.remote(`remote_branch ${FIRST_COUNTED}`);
+    await harness.remote(`remote_branch ${SECOND_COUNTED}`);
+    await page
+      .getByText(PROJECT)
+      .first()
+      .click({ position: { x: 4, y: 4 } });
+    await page.getByRole("link", { name: "Work in progress" }).click();
+    await page.getByRole("button", { name: "Follow branches" }).click();
+    for (const name of [FIRST_COUNTED, SECOND_COUNTED]) {
+      const row = page.getByRole("row", { name: new RegExp(name) });
+      await expect(row).toBeVisible({ timeout: POLL_MS });
+      // The timer counts one work in each round, so the second row is counted a round later.
+      await expect(row).not.toContainText("not counted yet", { timeout: POLL_MS });
+    }
   });
 });
