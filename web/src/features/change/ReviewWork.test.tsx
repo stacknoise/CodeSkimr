@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
 import { resetReview } from "./review";
@@ -87,6 +87,23 @@ describe("the levels and the working mode of the view Review", () => {
     );
     const names = screen.getAllByRole("button", { name: /Shop\.Cart\./ }).map((b) => b.textContent);
     expect(names[0]).toContain("Shop.Cart.Pay");
+  });
+
+  it("puts an item without a level after the levels and before the objected ones", async () => {
+    serveWithLevels([
+      { ...OTHER, objection: { kind: "missing_test", reason: "No test", improved: false } },
+      { ...ITEM, item: "file", name: "src/cart.ts", kind: null },
+      ITEM,
+    ]);
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    await screen.findByRole("heading", { name: "Look at first" });
+    const queue = within(screen.getByRole("list", { name: "Queue of the review" }));
+    const names = queue.getAllByRole("button").map((each) => each.textContent ?? "");
+    expect(names.findIndex((each) => each.includes("Shop.Cart.Pay"))).toBe(0);
+    expect(names.findIndex((each) => each.includes("src/cart.ts"))).toBeLessThan(
+      names.findIndex((each) => each.includes("Shop.Cart.Total")),
+    );
   });
 
   it("goes back to the overview and says so when everything is checked", async () => {

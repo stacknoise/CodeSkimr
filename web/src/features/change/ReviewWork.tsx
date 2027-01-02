@@ -78,12 +78,18 @@ function groupOf(item: ReviewItem): string | undefined {
   return item.objection ? QUEUE_GROUP_OBJECTED : levelOf(item)?.level;
 }
 
-/** The items in the order they are walked: by group, and in the order of the review within one. */
+/** The items in the order they are walked: by group, those without a level (a file, or a symbol
+ * the levels do not name) after the levels and before the objected ones, and in the order of the
+ * review within one. */
 function inWalkOrder(items: ReviewItem[]): ReviewItem[] {
-  const rank = (item: ReviewItem) => QUEUE_GROUPS.findIndex((group) => group.id === groupOf(item));
+  const keyOf = (item: ReviewItem) => {
+    const group = QUEUE_GROUPS.find((each) => each.id === groupOf(item));
+    const at = group === undefined ? Infinity : QUEUE_GROUPS.indexOf(group);
+    return { objected: item.objection ? 1 : 0, at };
+  };
   return items
-    .map((item, index) => ({ item, index, rank: rank(item) }))
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((item, index) => ({ item, index, key: keyOf(item) }))
+    .sort((a, b) => a.key.objected - b.key.objected || a.key.at - b.key.at || a.index - b.index)
     .map((entry) => entry.item);
 }
 
