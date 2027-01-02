@@ -8,7 +8,7 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
-import { t } from "../../shared/i18n/i18n";
+import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { Splitter } from "../../shared/layout/Splitter";
@@ -27,6 +27,8 @@ import {
   KEY_ENTER,
   KEY_NEXT,
   KEY_PREVIOUS,
+  QUEUE_GROUP_OBJECTED,
+  QUEUE_GROUPS,
   TYPING_TAGS,
 } from "./reviewConsts";
 import { isLeft, itemKey } from "./reviewRows";
@@ -70,12 +72,35 @@ function Why(props: { level: ReviewLevel | undefined }) {
   );
 }
 
+/** The group of an item in the queue: the objected ones wait for the agent, the others go by their
+ * level; nothing while the levels are not read. */
+function groupOf(item: ReviewItem): string | undefined {
+  return item.objection ? QUEUE_GROUP_OBJECTED : levelOf(item)?.level;
+}
+
+/** The items in the order they are walked: by group, and in the order of the review within one. */
+function inWalkOrder(items: ReviewItem[]): ReviewItem[] {
+  const rank = (item: ReviewItem) => QUEUE_GROUPS.findIndex((group) => group.id === groupOf(item));
+  return items
+    .map((item, index) => ({ item, index, rank: rank(item) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+/** The heading of the group that starts at an item of the queue, if one does. */
+function headingAt(queue: ReviewItem[], index: number): MessageKey | undefined {
+  const group = queue[index] === undefined ? undefined : groupOf(queue[index]);
+  const previous = index === 0 ? undefined : queue[index - 1];
+  const starts = group !== undefined && (previous === undefined || groupOf(previous) !== group);
+  return starts ? QUEUE_GROUPS.find((each) => each.id === group)?.heading : undefined;
+}
+
 /** The walk through the queue of what is left: the position and the item at it. The queue shrinks
  * when an item is checked, so the position then points at the next one; another review starts at
  * the top. */
 function useQueue(review: () => ReviewAnswer) {
   const [position, setPosition] = createSignal(0);
-  const queue = createMemo(() => review().items.filter(isLeft));
+  const queue = createMemo(() => inWalkOrder(review().items.filter(isLeft)));
   const clamped = () => Math.min(position(), Math.max(queue().length - 1, 0));
   createEffect(
     on(
@@ -133,6 +158,9 @@ function Queue(props: { walk: Walk }) {
       <For each={props.walk.queue()}>
         {(each, index) => (
           <li>
+            <Show when={headingAt(props.walk.queue(), index())}>
+              {(heading) => <h3 class={styles.group}>{t(heading())}</h3>}
+            </Show>
             <BareButton
               class={`${styles.entry} ${index() === props.walk.clamped() ? styles.current : ""}`}
               aria-current={index() === props.walk.clamped() || undefined}

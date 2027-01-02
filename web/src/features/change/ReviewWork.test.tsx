@@ -73,6 +73,22 @@ describe("the levels and the working mode of the view Review", () => {
     expect(await screen.findByText("2 of 2")).toBeTruthy();
   });
 
+  it("groups the queue by level, with the objected ones last under their own heading", async () => {
+    serveWithLevels([
+      { ...OTHER, objection: { kind: "missing_test", reason: "No test", improved: false } },
+      ITEM,
+    ]);
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    await screen.findByRole("heading", { name: "Look at first" });
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((each) => each.textContent);
+    expect(headings.indexOf("Look at first")).toBeLessThan(
+      headings.indexOf("Objected, waits for the agent"),
+    );
+    const names = screen.getAllByRole("button", { name: /Shop\.Cart\./ }).map((b) => b.textContent);
+    expect(names[0]).toContain("Shop.Cart.Pay");
+  });
+
   it("goes back to the overview and says so when everything is checked", async () => {
     serveWithLevels([
       { ...ITEM, state: "checked" },

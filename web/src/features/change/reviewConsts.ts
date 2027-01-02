@@ -91,3 +91,13 @@ export const CODE_REASONS: Record<string, MessageKey> = {
   no_commit: I18N_KEYS.CHANGE_REVIEW_CODE_NO_COMMIT,
   no_code: I18N_KEYS.CHANGE_REVIEW_CODE_NO_CODE,
 };
+
+/** The group of an item in the queue of the working mode that holds the objected ones. */
+export const QUEUE_GROUP_OBJECTED = "objected";
+/** The groups of the queue in the order they are walked, and the heading of each. */
+export const QUEUE_GROUPS: readonly { id: string; heading: MessageKey }[] = [
+  { id: "high", heading: I18N_KEYS.CHANGE_REVIEW_WORK_GROUP_HIGH },
+  { id: "medium", heading: I18N_KEYS.CHANGE_REVIEW_WORK_GROUP_MEDIUM },
+  { id: "routine", heading: I18N_KEYS.CHANGE_REVIEW_WORK_GROUP_ROUTINE },
+  { id: QUEUE_GROUP_OBJECTED, heading: I18N_KEYS.CHANGE_REVIEW_WORK_GROUP_OBJECTED },
+];
