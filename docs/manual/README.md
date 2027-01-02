@@ -17,6 +17,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Architecture drift / Architektur-Drift                                   | [en/drift.md](en/drift.md)                                     | [de/drift.md](de/drift.md)                                       |
 | Background processes / Hintergrundprozesse                               | [en/background-processes.md](en/background-processes.md)       | [de/hintergrundprozesse.md](de/hintergrundprozesse.md)           |
 | Change / Änderung                                                        | [en/change.md](en/change.md)                                   | [de/aenderung.md](de/aenderung.md)                               |
+| Work in progress / Laufende Arbeit                                       | [en/work-in-progress.md](en/work-in-progress.md)               | [de/laufende-arbeit.md](de/laufende-arbeit.md)                   |
 | Rules and layers / Regeln und Schichten                                  | [en/rules.md](en/rules.md)                                     | [de/regeln.md](de/regeln.md)                                     |
 | Bridges / Brücken                                                        | [en/bridges.md](en/bridges.md)                                 | [de/bruecken.md](de/bruecken.md)                                 |
 | Tests and code / Tests und Code                                          | [en/tests.md](en/tests.md)                                     | [de/tests.md](de/tests.md)                                       |
