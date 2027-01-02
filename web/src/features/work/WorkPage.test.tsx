@@ -263,6 +263,19 @@ describe("the tab Review of the page of a work", () => {
     });
   });
 
+  it("takes an objection back in the working mode", async () => {
+    await openReviewTab({
+      ...REVIEW_ANSWER,
+      items: [
+        { ...REVIEW_ITEM, objection: { kind: "missing_test", reason: "No test", improved: false } },
+      ],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Take back" }));
+    await waitFor(() => expect(callsOf("review.withdraw").length).toBe(1));
+    expect(callsOf("review.withdraw")[0]).toMatchObject({ review: 3, name: "Shop.Cart.Pay" });
+  });
+
   it("tells when a tick in the working mode failed", async () => {
     await openReviewTab(REVIEW_ANSWER);
     serve({
