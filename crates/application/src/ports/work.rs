@@ -167,6 +167,30 @@ pub trait WorkSignals: Send + Sync {
         commit: &CommitHash,
     ) -> Result<(), CodedError>;
 
+    /// Whether the fork point of `work` is only an approximation (ADR 0315): the shallow clone
+    /// held no common commit with the project branch. `false` if nothing was recorded, and for a
+    /// store that keeps no marks.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn fork_approximate(&self, _project: ProjectId, _work: WorkId) -> Result<bool, CodedError> {
+        Ok(false)
+    }
+
+    /// Records whether the fork point of `work` is an approximation. A store that keeps no marks
+    /// ignores it.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn set_fork_approximate(
+        &self,
+        _project: ProjectId,
+        _work: WorkId,
+        _approximate: bool,
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
     /// Forgets the marks the person and the timer keep for `work`: the state it saw last and what
     /// stands out in it. The sweep of ended works calls it once the states of the work are gone.
     ///

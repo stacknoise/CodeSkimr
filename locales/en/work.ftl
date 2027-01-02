@@ -38,6 +38,7 @@ work-follow-on = Follow branches
 work-follow-off = Stop following
 work-follow-off-hint = CodeSkimr asks the remote no more; the works stay in the list.
 work-page-back = Back to the works
+work-page-fork-approximate = The fork point is an approximation: the clone of the project is shallow and shows no common commit with the branch. The tip of the project branch stands in for it; if that branch has moved on since, the comparison also shows differences that come from the project branch and not from this work.
 work-page-subtitle = What the work changed against the commit it branched from.
 work-page-no-work = No work chosen. Open one from the list.
 work-page-loading = Reading the changes ...

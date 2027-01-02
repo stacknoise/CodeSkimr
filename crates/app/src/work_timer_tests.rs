@@ -10,8 +10,8 @@ use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::WorkStore as _;
 use codeskimr_application::ports::{
-    FetchLimits, FetchTarget, ListLimits, ProjectGroups, RemoteTip, WorkNotable, WorkNotables,
-    WorkRemote, WorkScanner, WorkSignals,
+    FetchLimits, FetchTarget, ForkPoint, ListLimits, ProjectGroups, RemoteTip, WorkNotable,
+    WorkNotables, WorkRemote, WorkScanner, WorkSignals,
 };
 use codeskimr_application::work_gate::PollGate;
 use codeskimr_application::work_source::FetchedTip;
@@ -50,9 +50,12 @@ impl WorkRemote for Counting {
         _: WorkId,
         _: &WorkName,
         _: &CancelToken,
-    ) -> Result<Option<CommitHash>, CodedError> {
+    ) -> Result<Option<ForkPoint>, CodedError> {
         self.0.fetch_add(1, Ordering::SeqCst);
-        Ok(CommitHash::new(FORK_COMMIT).ok())
+        Ok(CommitHash::new(FORK_COMMIT).ok().map(|commit| ForkPoint {
+            commit,
+            approximate: true,
+        }))
     }
 
     fn forget_work(&self, _: ProjectId, _: WorkId, _: &CancelToken) -> Result<(), CodedError> {
@@ -416,6 +419,10 @@ fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
     assert_eq!(
         found.map(|hash| hash.as_str().to_owned()),
         Some(FORK_COMMIT.to_owned())
+    );
+    assert!(
+        fixture.store.fork_approximate(project, tip.work)?,
+        "the remote said that it is an approximation"
     );
     round.set_fork_points(&[tip], (project, &remote), &CancelToken::new());
     assert_eq!(

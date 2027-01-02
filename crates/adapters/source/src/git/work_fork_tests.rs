@@ -29,7 +29,11 @@ fn commit(dir: &Path, message: &str, reference: Option<&str>) -> String {
 }
 
 fn found(dir: &Path, work: &str, project: &str) -> Option<String> {
-    fork_point(dir, work, project).map(|hash| hash.as_str().to_owned())
+    fork_point(dir, work, project).map(|point| point.commit.as_str().to_owned())
+}
+
+fn approximate(dir: &Path, work: &str, project: &str) -> Option<bool> {
+    fork_point(dir, work, project).map(|point| point.approximate)
 }
 
 fn init() -> tempfile::TempDir {
@@ -53,6 +57,7 @@ fn moved_on() -> (tempfile::TempDir, String) {
 fn the_fork_point_is_the_merge_base_even_when_the_project_branch_moved_on() {
     let (dir, fork) = moved_on();
     assert_eq!(found(dir.path(), WORK_REF, PROJECT_REF), Some(fork));
+    assert_eq!(approximate(dir.path(), WORK_REF, PROJECT_REF), Some(false));
 }
 
 #[test]
@@ -70,4 +75,5 @@ fn histories_that_do_not_meet_give_the_tip_of_the_project_branch() {
     git(dir.path(), &["checkout", "-q", "--orphan", "agent/a"]);
     commit(dir.path(), "work", Some(WORK_REF));
     assert_eq!(found(dir.path(), WORK_REF, PROJECT_REF), Some(project));
+    assert_eq!(approximate(dir.path(), WORK_REF, PROJECT_REF), Some(true));
 }

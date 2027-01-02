@@ -39,6 +39,7 @@ work-follow-on = Branches verfolgen
 work-follow-off = Nicht mehr verfolgen
 work-follow-off-hint = CodeSkimr fragt die Gegenstelle nicht mehr ab; die Arbeiten bleiben in der Liste.
 work-page-back = Zurück zu den Arbeiten
+work-page-fork-approximate = Der Abzweigpunkt ist eine Näherung: Der Klon des Projekts ist flach und zeigt keinen gemeinsamen Commit mit dem Branch. Als Abzweigpunkt gilt die Spitze des Projektbranches; hat der sich seither bewegt, zeigt der Vergleich auch Unterschiede, die vom Projektbranch kommen und nicht von dieser Arbeit.
 work-page-subtitle = Was die Arbeit gegenüber dem Commit geändert hat, von dem sie abzweigt.
 work-page-no-work = Keine Arbeit gewählt. Öffne eine aus der Liste.
 work-page-loading = Änderungen werden gelesen ...

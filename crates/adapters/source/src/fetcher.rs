@@ -7,12 +7,11 @@ use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::BaseRequest;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CredentialStore, FetchLimits, FetchTarget, FetchedSource, SourceProvider, SubPlacement,
+    CredentialStore, FetchLimits, FetchTarget, FetchedSource, ForkPoint, SourceProvider,
+    SubPlacement,
 };
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{
-    BranchPattern, CommitHash, CredentialId, FolderPath, ProjectSource, WorkId,
-};
+use codeskimr_domain::{BranchPattern, CredentialId, FolderPath, ProjectSource, WorkId};
 
 use crate::consts::RELATIVE_PATH_SEPARATOR;
 use crate::folder::open_folder;
@@ -125,7 +124,7 @@ impl<S: CredentialStore + 'static> SourceFetcher<S> {
         source: &ProjectSource,
         (work, name): (WorkId, &str),
         cancel: &CancelToken,
-    ) -> Result<Option<CommitHash>, CodedError> {
+    ) -> Result<Option<ForkPoint>, CodedError> {
         let ProjectSource::Git { url, branch, .. } = source else {
             return Err(no_remote());
         };

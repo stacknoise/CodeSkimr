@@ -15,6 +15,7 @@ const RUNNING = {
   updated: 1,
   review: null,
   notable: { high: 2, layer_breaks: 1, changed_again: 3 },
+  fork_approximate: false,
 };
 
 function serveList() {

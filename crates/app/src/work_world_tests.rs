@@ -108,3 +108,21 @@ fn what_stands_out_in_a_work_is_kept_with_its_commit() {
     store.set_notable(PROJECT, work, &counted).unwrap();
     assert_eq!(store.notable(PROJECT, work).unwrap(), Some(counted));
 }
+
+#[test]
+fn an_approximate_fork_point_is_marked_per_work_and_forgotten_with_the_work() {
+    let store = SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap();
+    let (marked, other) = (
+        codeskimr_domain::WorkId::new(7),
+        codeskimr_domain::WorkId::new(8),
+    );
+    assert!(
+        !store.fork_approximate(PROJECT, marked).unwrap(),
+        "none yet"
+    );
+    store.set_fork_approximate(PROJECT, marked, true).unwrap();
+    assert!(store.fork_approximate(PROJECT, marked).unwrap());
+    assert!(!store.fork_approximate(PROJECT, other).unwrap());
+    store.forget_marks(PROJECT, marked).unwrap();
+    assert!(!store.fork_approximate(PROJECT, marked).unwrap());
+}
