@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, on, onCleanup, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
@@ -20,7 +20,6 @@ import { donePercent, itemKey } from "../change/reviewRows";
 import { FRESHNESS_PILL, ITEM_STATE } from "../change/reviewConsts";
 import type { ReviewAnswer, ReviewItem } from "../change/reviewTypes";
 import {
-  OBJECTION_FIRST,
   OBJECTION_KINDS,
   OBJECTION_TEXT,
   REASON_MAX,
@@ -30,6 +29,7 @@ import {
   SORT_KEY,
 } from "./consts";
 import { activeProject } from "../../shared/project/active";
+import { changeDraft, draftOf, dropDraft, dropDrafts } from "./drafts";
 import { openWork } from "./page";
 import {
   actionFailed,
@@ -80,12 +80,18 @@ function Figures(props: { review: ReviewAnswer }) {
 }
 
 /** The form that asks for the kind and the reason of an objection. The reason is one line. */
-function ObjectForm(props: { item: ReviewItem; onDone: () => void }) {
-  const [kind, setKind] = createSignal<string>(OBJECTION_FIRST);
-  const [reason, setReason] = createSignal("");
+function ObjectForm(props: { item: ReviewItem; onDone?: () => void }) {
+  const kind = () => draftOf(props.item).kind;
+  const reason = () => draftOf(props.item).reason;
+  const setKind = (value: string) => changeDraft(props.item, { kind: value });
+  const setReason = (value: string) => changeDraft(props.item, { reason: value });
+  const finish = () => {
+    dropDraft(props.item);
+    props.onDone?.();
+  };
   const save = async () => {
     if ((await objectTo(props.item, kind(), reason().trim())) || actionFailed()) {
-      props.onDone();
+      finish();
     }
   };
   return (
@@ -110,7 +116,7 @@ function ObjectForm(props: { item: ReviewItem; onDone: () => void }) {
       <PrimaryButton disabled={reason().trim() === ""} onClick={() => void save()}>
         {t(I18N_KEYS.WORK_REVIEW_OBJECT_SEND)}
       </PrimaryButton>
-      <Button onClick={props.onDone}>{t(I18N_KEYS.WORK_REVIEW_OBJECT_CANCEL)}</Button>
+      <Button onClick={finish}>{t(I18N_KEYS.WORK_REVIEW_OBJECT_CANCEL)}</Button>
     </div>
   );
 }
@@ -167,13 +173,15 @@ function ObjectionCell(props: { item: ReviewItem; onObject: () => void }) {
 
 /** The objection to an item with its form: shown in the working mode under the code. */
 function ObjectionBox(props: { item: ReviewItem }) {
-  const [editing, setEditing] = createSignal(false);
+  const open = () => draftOf(props.item).open;
   return (
     <Show
-      when={editing()}
-      fallback={<ObjectionCell item={props.item} onObject={() => setEditing(true)} />}
+      when={open()}
+      fallback={
+        <ObjectionCell item={props.item} onObject={() => changeDraft(props.item, { open: true })} />
+      }
     >
-      <ObjectForm item={props.item} onDone={() => setEditing(false)} />
+      <ObjectForm item={props.item} />
     </Show>
   );
 }
@@ -295,7 +303,12 @@ function Ready(props: { review: ReviewAnswer }) {
       readReviewLevels(project(), props.review.id);
     }
   });
-  onCleanup(resetChangeReview);
+  // Another review starts without the drafts of the one before.
+  createEffect(on(() => props.review.id, dropDrafts, { defer: true }));
+  onCleanup(() => {
+    resetChangeReview();
+    dropDrafts();
+  });
   return (
     <>
       <Figures review={props.review} />
