@@ -95,6 +95,17 @@ A work has a phase (plan, work, review, done; "dropped" for a branch that is del
 - Invisible format characters (zero width, direction marks and overrides, soft hyphen, byte order mark) are removed from the free text and refuse an entry line, like control characters.
 - `work.task` needs the right `read_source` (it hands out text of the branch); the types that carry the text show only counts in `Debug`.
 
+## Addendum (reuse of a branch name), proposed
+
+Status of this addendum: proposed. It needs the decision of the product owner; migration 0080 and the code wait for it.
+
+A branch name can come back after its work ended: the branch was merged and deleted, and an agent starts a new branch with the same name. Migration 0078 keeps one row per `(project_id, kind, name)`, so the poller cannot follow that branch; the new tip is ignored.
+
+- **Rule.** If the branch of a work disappeared and the work ended as `done`, the same name with a tip that is not the tip the work ended on is a new work with its own review. The old work stays in the history. A work that a person dropped stays hidden as long as the branch exists without a gap.
+- **Schema.** Migration 0080 replaces the unique index `agent_work_by_name` by a partial unique index over the works that are running (`WHERE phase NOT IN ('done', 'dropped')`). Nothing else in the tables changes; refs are per work id already (`refs/codeskimr/work/<id>/`).
+- **Lookups by name** (`work.drop`, `submit_plan`, `get_work_feedback`, the list) take the running work of that name, or the newest one when none is running.
+- **Same tip again** gives no new work; a reappearing branch with the tip it ended on is the same history.
+
 ## Security review
 
 Canary and attack tests that the work packages must bring: a branch name with a leading `-`, `..`, a control character or a very long name is refused; a task file with an instruction aimed at the agent or at an AI prompt is shown only as text; a pattern that matches thousands of refs stays under `work.max_branches`; a remote that offers more than `work.max_refs` refs or `work.max_ref_list_bytes` bytes fails the poll and is polled again only with the backoff; on a machine without isolation a work state gets level 1 only and no indexer starts; the text to copy for an objection with a hostile symbol name stays inside its quote and under `work.copy_chars`; a task file over `work.task_file_bytes` is not read; a folder source inside the data folder, behind a link or outside `work.folder_roots` is refused; a branch tree with a link, a submodule or a `.gitattributes` filter writes nothing outside the work folder (the tests of ADR 0305 run on work states too); a work state never changes the newest snapshot, trends or retention of the project.
