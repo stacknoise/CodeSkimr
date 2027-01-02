@@ -229,9 +229,9 @@ impl Round<'_> {
 
     /// Keeps the fork point of a work and whether it is an approximation. A failure is logged; the
     /// work is asked again at its next tip unless its commit was kept together with the mark. It
-    /// answers whether everything was kept. The
-    /// order keeps a failure harmless: an approximation is marked before its commit is kept, a real
-    /// fork point is kept before the mark goes, so no commit is left that looks real and is not.
+    /// answers whether everything was kept. The order keeps a failure harmless: an approximation is
+    /// marked before its commit is kept, a real fork point is kept before the mark goes, so no
+    /// commit is left that looks real and is not.
     fn save_fork_point(&self, project: ProjectId, work: WorkId, point: &ForkPoint) -> bool {
         let mark = || {
             self.signals
