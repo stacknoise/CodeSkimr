@@ -36,10 +36,12 @@ async function openShop(page: Page, harness: Harness): Promise<Locator> {
   const { copy } = keepLaunchFile(await harness.launchFile());
   await page.goto(`file://${copy}`);
   const open = openProjectButton(page, PROJECT);
-  // Once the list is read, it names the project, or (while it is empty) the window "New project"
-  // opens on its own; both are states, so a failure of the list shows as a timeout here.
+  // Once the list is read, it names projects (this or other ones, the server is shared between
+  // the tests) or, while it is empty, the window "New project" opens on its own. Both are states,
+  // so a failure of the list shows as a timeout here.
   const newWindow = page.getByRole("dialog", { name: "New project" });
-  await expect(open.or(newWindow)).toBeVisible({ timeout: LISTED_MS });
+  const anyProject = page.getByRole("button", { name: /^Open (?!in explorer)/i });
+  await expect(anyProject.first().or(newWindow)).toBeVisible({ timeout: LISTED_MS });
   return (await open.isVisible()) ? open : addShopProject(page, harness, PROJECT);
 }
 
