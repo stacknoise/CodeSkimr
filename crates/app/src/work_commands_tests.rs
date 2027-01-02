@@ -2,8 +2,10 @@
 
 use std::num::NonZeroU32;
 
-use codeskimr_application::ports::{WorkSignals, WorkStore};
-use codeskimr_domain::{ProjectId, Timestamp, WorkKind, WorkName};
+use codeskimr_application::ports::{
+    CodeIndex, Confirmation, SnapshotStore, WorkSignals, WorkStore,
+};
+use codeskimr_domain::{CommitHash, ProjectId, ScanMode, Timestamp, WorkKind, WorkName};
 use codeskimr_storage::SqliteStore;
 use serde_json::{Value, json};
 
@@ -264,6 +266,42 @@ fn marking_a_work_as_seen_needs_a_state_and_the_right_scan_and_since_says_what_i
         "marking changes the catalog"
     );
     assert!(fixture.call_as(reader(), "work.since", input).is_ok());
+}
+
+/// Gives the newest snapshot of the project the commit `hash` and makes it a state of `work`.
+fn state_at(fixture: &Fixture, project: u64, work: &codeskimr_domain::Work, hash: &str) {
+    let store = catalog(fixture);
+    let id = ProjectId::new(project);
+    let snapshot = store.latest_snapshot(id).unwrap().unwrap().id;
+    let scan = Confirmation {
+        project: id,
+        snapshot,
+        at: Timestamp(6),
+        commit: Some(CommitHash::new(hash).unwrap()),
+        began: None,
+        mode: ScanMode::Incremental,
+    };
+    store.confirm(&scan).unwrap().unwrap();
+    store.mark_work_state(id, snapshot, work.id).unwrap();
+}
+
+#[test]
+fn since_says_gone_when_the_marked_state_is_no_longer_kept_and_the_marks_can_be_forgotten() {
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
+    let project = fixture.scanned();
+    let work = followed(&fixture, project);
+    state_at(&fixture, project, &work, "abc123");
+    let store = catalog(&fixture);
+    let id = ProjectId::new(project);
+    let old = CommitHash::new("def456").unwrap();
+    store.set_seen_commit(id, work.id, &old).unwrap();
+    let input = json!({ "project": project, "work": work.id.get() });
+    let since = fixture.call("work.since", input.clone()).unwrap();
+    assert_eq!(since["status"], "gone", "no state holds the marked commit");
+    store.forget_marks(id, work.id).unwrap();
+    assert_eq!(store.seen_commit(id, work.id).unwrap(), None);
+    let since = fixture.call("work.since", input).unwrap();
+    assert_eq!(since["status"], "not_marked", "the forgotten mark is gone");
 }
 
 #[test]

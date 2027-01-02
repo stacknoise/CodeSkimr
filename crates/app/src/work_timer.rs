@@ -99,6 +99,9 @@ struct Slot {
     stopped: bool,
     /// The ended works whose refs were removed from the clone.
     forgotten: HashSet<WorkId>,
+    /// The ended works whose marks were deleted. Kept in memory only: after a restart the delete
+    /// runs once more, which does no harm.
+    marks_gone: HashSet<WorkId>,
     /// How often the scan of the fork commit of a work failed; at `WORK_SCAN_ATTEMPTS` it is not
     /// tried again. Kept in memory only: a restart gives a work new tries.
     fork_tries: HashMap<WorkId, u32>,
@@ -202,6 +205,7 @@ impl Round<'_> {
             tries: HashMap::new(),
             stopped: false,
             forgotten: HashSet::new(),
+            marks_gone: HashSet::new(),
             fork_tries: HashMap::new(),
             notable_failed: HashMap::new(),
         }
@@ -340,11 +344,36 @@ impl Round<'_> {
             return;
         };
         for work in works.iter().filter(|work| work.phase.is_ended()) {
+            self.forget_marks_after(slot, project, work, horizon);
             slot.waiting.retain(|tip| tip.work != work.id);
             if !slot.forgotten.contains(&work.id)
                 && remote.forget_work(project, work.id, cancel).is_ok()
             {
                 slot.forgotten.insert(work.id);
+            }
+        }
+    }
+
+    /// Deletes the marks of a work (seen state, what stands out) once its states are hidden: they
+    /// end with the states they belong to. It happens once per work and run of the program; a work
+    /// that ended but has not expired keeps its marks.
+    fn forget_marks_after(
+        &self,
+        slot: &mut Slot,
+        project: ProjectId,
+        work: &codeskimr_domain::Work,
+        horizon: Timestamp,
+    ) {
+        let expired = work.ended.is_some_and(|ended| ended.0 < horizon.0);
+        if !expired || slot.marks_gone.contains(&work.id) {
+            return;
+        }
+        match self.signals.forget_marks(project, work.id) {
+            Ok(()) => {
+                slot.marks_gone.insert(work.id);
+            }
+            Err(error) => {
+                tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
             }
         }
     }

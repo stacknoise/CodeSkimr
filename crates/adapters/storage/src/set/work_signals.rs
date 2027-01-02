@@ -72,6 +72,15 @@ impl WorkSignals for SqliteStore {
             .map_err(CodedError::from)
     }
 
+    fn forget_marks(&self, project: ProjectId, work: WorkId) -> Result<(), CodedError> {
+        for start in [WORK_KEY_SEEN, WORK_KEY_NOTABLE] {
+            self.registry
+                .delete_state(project, &format!("{start}{work}"))
+                .map_err(CodedError::from)?;
+        }
+        Ok(())
+    }
+
     fn set_stopped(&self, project: ProjectId, stopped: bool) -> Result<(), CodedError> {
         self.set_signal(project, WORK_KEY_STOPPED, stopped)
     }

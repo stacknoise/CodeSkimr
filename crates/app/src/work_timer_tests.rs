@@ -243,6 +243,7 @@ fn idle_slot(fixture: &Fixture) -> Slot {
         tries: std::collections::HashMap::new(),
         stopped: false,
         forgotten: std::collections::HashSet::new(),
+        marks_gone: std::collections::HashSet::new(),
         fork_tries: std::collections::HashMap::new(),
         notable_failed: std::collections::HashMap::new(),
     }
@@ -317,16 +318,23 @@ fn a_new_source_forgets_the_stop_and_the_request_of_an_earlier_run() -> TestResu
     })
 }
 
+/// Follows the branch `name` of the project in the fixture.
+fn follow_branch(
+    fixture: &Fixture,
+    project: ProjectId,
+    name: &str,
+) -> Result<codeskimr_domain::Work, Box<dyn std::error::Error>> {
+    let name = WorkName::new(name)?;
+    Ok(fixture
+        .store
+        .follow_work(project, WorkKind::Branch, &name, Timestamp(1))?)
+}
+
 #[test]
 fn the_refs_of_an_ended_work_are_removed_once() -> TestResult {
     let fixture = fixture(true)?;
     let project = fixture.world.projects[0].0;
-    let follow = |name: &str| -> Result<_, Box<dyn std::error::Error>> {
-        let name = WorkName::new(name)?;
-        Ok(fixture
-            .store
-            .follow_work(project, WorkKind::Branch, &name, Timestamp(1))?)
-    };
+    let follow = |name: &str| follow_branch(&fixture, project, name);
     let ended = follow("claude/ended")?;
     fixture
         .store
@@ -337,6 +345,42 @@ fn the_refs_of_an_ended_work_are_removed_once() -> TestResult {
     let later = start + Duration::from_secs(u64::from(fixture.config.poll_seconds));
     run_at(&fixture, &mut slots, &gate, later)?;
     assert_eq!(asked(&fixture), 3, "only the listing again");
+    Ok(())
+}
+
+#[test]
+fn the_marks_of_an_ended_work_go_with_its_states_and_the_others_stay() -> TestResult {
+    let fixture = fixture(true)?;
+    let project = fixture.world.projects[0].0;
+    let follow = |name: &str| follow_branch(&fixture, project, name);
+    let (ended, running) = (follow("claude/ended")?, follow("claude/running")?);
+    fixture
+        .store
+        .set_phase(project, ended.id, WorkPhase::Done, Timestamp(2))?;
+    let seen = CommitHash::new("abc123")?;
+    fixture.store.set_seen_commit(project, ended.id, &seen)?;
+    fixture.store.set_seen_commit(project, running.id, &seen)?;
+    let (gate, mut slots) = (PollGate::new(2), Slots::default());
+    run_at(&fixture, &mut slots, &gate, Instant::now())?;
+    assert_eq!(fixture.store.seen_commit(project, ended.id)?, None);
+    assert_eq!(fixture.store.seen_commit(project, running.id)?, Some(seen));
+    Ok(())
+}
+
+#[test]
+fn an_ended_work_keeps_its_marks_until_its_states_expire() -> TestResult {
+    let fixture = fixture(true)?;
+    let project = fixture.world.projects[0].0;
+    let work = follow_branch(&fixture, project, "claude/ended")?;
+    let now = codeskimr_application::ports::Clock::now(&SystemClock);
+    fixture
+        .store
+        .set_phase(project, work.id, WorkPhase::Done, now)?;
+    let seen = CommitHash::new("abc123")?;
+    fixture.store.set_seen_commit(project, work.id, &seen)?;
+    let (gate, mut slots) = (PollGate::new(2), Slots::default());
+    run_at(&fixture, &mut slots, &gate, Instant::now())?;
+    assert_eq!(fixture.store.seen_commit(project, work.id)?, Some(seen));
     Ok(())
 }
 

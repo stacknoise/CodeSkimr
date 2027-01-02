@@ -100,6 +100,20 @@ fn the_state_a_person_has_seen_is_kept_per_work_and_project() {
     assert_eq!(store.seen_commit(project, one).unwrap(), Some(newer));
 }
 
+#[test]
+fn forgetting_the_marks_of_a_work_removes_only_its_own() {
+    let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+    let project = app_group(&store).main.id;
+    let (one, two) = (WorkId::new(1), WorkId::new(2));
+    let commit = CommitHash::new("abc123").unwrap();
+    store.set_seen_commit(project, one, &commit).unwrap();
+    store.set_seen_commit(project, two, &commit).unwrap();
+    store.forget_marks(project, one).unwrap();
+    assert_eq!(store.seen_commit(project, one).unwrap(), None);
+    assert_eq!(store.seen_commit(project, two).unwrap(), Some(commit));
+    store.forget_marks(project, one).unwrap();
+}
+
 /// A store with one project and the id of a work in it.
 fn with_work() -> (SqliteStore, ProjectId, WorkId) {
     let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();

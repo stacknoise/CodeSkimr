@@ -358,6 +358,9 @@ pub const INSTRUCTION_STATE_GET: &str =
 /// Writes the value of a setting of a project: project, key, value.
 pub const INSTRUCTION_STATE_SET: &str =
     "INSERT OR REPLACE INTO instruction_state (project, key, value) VALUES (?1, ?2, ?3)";
+/// One setting of a project.
+pub const INSTRUCTION_STATE_DELETE: &str =
+    "DELETE FROM instruction_state WHERE project = ?1 AND key = ?2";
 /// The settings of a project that goes.
 pub const INSTRUCTION_STATE_DELETE_PROJECT: &str =
     "DELETE FROM instruction_state WHERE project = ?1";
