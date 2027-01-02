@@ -95,7 +95,10 @@ test.describe("work in progress", () => {
     // The working mode of the review of a change walks through the same items.
     await page.getByRole("button", { name: "Working mode" }).click();
     await expect(page.getByRole("list", { name: "Queue of the review" })).toBeVisible();
+    await page.getByRole("button", { name: "Checked, next" }).click();
+    await expect(page.getByText("Everything in this review is checked.")).not.toBeVisible();
     await page.getByRole("button", { name: "Overview" }).click();
+    await expect(page.getByText("of 2 (50 %)")).toBeVisible();
     const reason = page.getByLabel("Reason");
     // The review is read again while the form opens, so the click is repeated until the form stays.
     await expect(async () => {

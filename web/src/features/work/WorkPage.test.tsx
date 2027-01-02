@@ -249,6 +249,22 @@ describe("the tab Review of the page of a work", () => {
     expect(callsOf("review.set_state")[0]).toMatchObject({ review: 3, state: "checked" });
   });
 
+  it("tells when a tick in the working mode failed", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    serve({
+      "work.list": () => answer({ enabled: true, follow: true, works: [] }),
+      "work.changes": () => answer(NO_CHANGES, 404),
+      "work.review": () => answer(REVIEW_ANSWER),
+      "review.levels": () => answer({ levels: [] }),
+      "review.get": () => answer(REVIEW_ANSWER),
+      "review.code_diff": () => answer({ old: null, new: null, rows: [] }),
+      "review.set_state": () => answer({ code: "RVW-101" }, 500),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Checked, next" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+
   it("says that there is nothing to review while the work has no newer state", async () => {
     await openReviewTab({ code: "CMP-201" }, 404);
     expect(await screen.findByText("Nothing to review yet")).toBeTruthy();

@@ -180,15 +180,16 @@ function Detail(props: {
 interface WorkProps {
   project: number;
   review: ReviewAnswer;
-  /** Called after an item changed, for a screen that holds the review itself. */
-  onChanged?: () => void;
+  /** Called after an item was set, with whether it worked, for a screen that holds the review
+   * itself. */
+  onChanged?: (done: boolean) => void;
 }
 
 /** What the buttons and the keys do with the symbol at the position. */
 function useMoves(props: WorkProps, walk: Walk) {
   const act = async (item: ReviewItem, state: string) => {
     const done = await setItemState(props.project, props.review, item, state);
-    props.onChanged?.();
+    props.onChanged?.(done);
     return done;
   };
   return {

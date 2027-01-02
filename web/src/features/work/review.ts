@@ -39,6 +39,13 @@ function failureCode(error: unknown): ErrorCode | null {
   return error instanceof ApiError ? error.code : null;
 }
 
+/** Notes whether a change of an item made elsewhere (the working mode) worked, and reads the
+ * review again. */
+export async function noteChange(done: boolean): Promise<void> {
+  setFailed(!done);
+  await loadReview();
+}
+
 /** Starts the review of the open work or brings it up to date, and shows it. */
 export async function loadReview(): Promise<void> {
   const project = activeProject();

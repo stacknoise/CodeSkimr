@@ -36,7 +36,7 @@ import {
   copyShown,
   hideCopy,
   loadCopy,
-  loadReview,
+  noteChange,
   objectTo,
   tick,
   withdrawFrom,
@@ -293,7 +293,11 @@ function Ready(props: { review: ReviewAnswer }) {
         {t(working() ? I18N_KEYS.CHANGE_REVIEW_MODE_OVERVIEW : I18N_KEYS.CHANGE_REVIEW_MODE_WORK)}
       </BareButton>
       <Show when={working()} fallback={<Items review={props.review} />}>
-        <ReviewWork project={project()} review={props.review} onChanged={() => void loadReview()} />
+        <ReviewWork
+          project={project()}
+          review={props.review}
+          onChanged={(done) => void noteChange(done)}
+        />
       </Show>
       <div class={own.copy}>
         <Button onClick={() => void loadCopy()}>{t(I18N_KEYS.WORK_REVIEW_COPY_SHOW)}</Button>
