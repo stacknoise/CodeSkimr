@@ -59,12 +59,17 @@ describe("dropping a work", () => {
   });
 });
 
+/** Shows the list, then lets the next read of the list fail. */
+async function listShownThenFailing() {
+  serveList();
+  render(() => <WorkScreen />);
+  expect(await screen.findByText("agent/example")).toBeTruthy();
+  serve({ "work.list": () => answer({ code: "API-201" }, 500) });
+}
+
 describe("a failed read of the list", () => {
   it("keeps the last good list and the rail item and shows the failure", async () => {
-    serveList();
-    render(() => <WorkScreen />);
-    expect(await screen.findByText("agent/example")).toBeTruthy();
-    serve({ "work.list": () => answer({ code: "API-201" }, 500) });
+    await listShownThenFailing();
     await loadWorks();
     expect(screen.getByText("agent/example")).toBeTruthy();
     expect(workEnabled()).toBe(true);
@@ -75,10 +80,7 @@ describe("a failed read of the list", () => {
   });
 
   it("shows no list of another project after a failed read", async () => {
-    serveList();
-    render(() => <WorkScreen />);
-    expect(await screen.findByText("agent/example")).toBeTruthy();
-    serve({ "work.list": () => answer({ code: "API-201" }, 500) });
+    await listShownThenFailing();
     openProject(2);
     await loadWorks();
     expect(workEnabled()).toBe(false);
