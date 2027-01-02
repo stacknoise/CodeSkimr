@@ -263,6 +263,22 @@ describe("the tab Review of the page of a work", () => {
     });
   });
 
+  it("keeps a half written reason while walking on to the next symbol and back", async () => {
+    await openReviewTab({
+      ...REVIEW_ANSWER,
+      progress: { ...REVIEW_ANSWER.progress, total: 2 },
+      items: [REVIEW_ITEM, { ...REVIEW_ITEM, name: "Shop.Cart.Total" }],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Object" }));
+    fireEvent.input(screen.getByLabelText("Reason"), { target: { value: "No te" } });
+    fireEvent.keyDown(window, { key: "j" });
+    expect(await screen.findByRole("button", { name: "Object" })).toBeTruthy();
+    expect(screen.queryByLabelText("Reason")).toBeNull();
+    fireEvent.keyDown(window, { key: "k" });
+    expect(((await screen.findByLabelText("Reason")) as HTMLInputElement).value).toBe("No te");
+  });
+
   it("takes an objection back in the working mode", async () => {
     await openReviewTab({
       ...REVIEW_ANSWER,
