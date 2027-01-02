@@ -249,6 +249,33 @@ describe("the tab Review of the page of a work", () => {
     expect(callsOf("review.set_state")[0]).toMatchObject({ review: 3, state: "checked" });
   });
 
+  it("objects to the symbol of the working mode with a kind and a reason", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Object" }));
+    fireEvent.input(screen.getByLabelText("Reason"), { target: { value: "No test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save objection" }));
+    await waitFor(() => expect(callsOf("review.object").length).toBe(1));
+    expect(callsOf("review.object")[0]).toMatchObject({
+      review: 3,
+      name: "Shop.Cart.Pay",
+      reason: "No test",
+    });
+  });
+
+  it("takes an objection back in the working mode", async () => {
+    await openReviewTab({
+      ...REVIEW_ANSWER,
+      items: [
+        { ...REVIEW_ITEM, objection: { kind: "missing_test", reason: "No test", improved: false } },
+      ],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Take back" }));
+    await waitFor(() => expect(callsOf("review.withdraw").length).toBe(1));
+    expect(callsOf("review.withdraw")[0]).toMatchObject({ review: 3, name: "Shop.Cart.Pay" });
+  });
+
   it("tells when a tick in the working mode failed", async () => {
     await openReviewTab(REVIEW_ANSWER);
     serve({

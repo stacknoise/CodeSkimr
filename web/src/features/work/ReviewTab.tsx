@@ -165,6 +165,19 @@ function ObjectionCell(props: { item: ReviewItem; onObject: () => void }) {
   );
 }
 
+/** The objection to an item with its form: shown in the working mode under the code. */
+function ObjectionBox(props: { item: ReviewItem }) {
+  const [editing, setEditing] = createSignal(false);
+  return (
+    <Show
+      when={editing()}
+      fallback={<ObjectionCell item={props.item} onObject={() => setEditing(true)} />}
+    >
+      <ObjectForm item={props.item} onDone={() => setEditing(false)} />
+    </Show>
+  );
+}
+
 /** One row of the review. */
 function Row(props: { item: ReviewItem; editing: boolean; onEdit: (on: boolean) => void }) {
   const ticked = () => props.item.state === ITEM_STATE.checked;
@@ -297,6 +310,7 @@ function Ready(props: { review: ReviewAnswer }) {
           project={project()}
           review={props.review}
           onChanged={(done) => void noteChange(done)}
+          extra={(item) => <ObjectionBox item={item} />}
         />
       </Show>
       <div class={own.copy}>
